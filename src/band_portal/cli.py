@@ -8,9 +8,9 @@ import typer
 import uvicorn
 
 from band_portal import __version__, accounts
-from band_portal.accounts import AccountError
 from band_portal.config import Config, ConfigError, load_config
 from band_portal.db import SchemaError, connect, migrate
+from band_portal.errors import PortalError
 from band_portal.web import create_app
 
 app = typer.Typer(
@@ -89,7 +89,7 @@ def reset_login(username: str, port: Port = 8000) -> None:
     with closing(db):
         try:
             token = accounts.reset_from_server(db, username)
-        except AccountError as error:
+        except PortalError as error:
             typer.echo(f"Error: {error.message}", err=True)
             raise typer.Exit(1) from error
     typer.echo(f"Open this link within 24 hours:\n\n  {config.origin}/link/{token}\n")

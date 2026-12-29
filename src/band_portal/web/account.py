@@ -3,21 +3,24 @@
 import sqlite3
 from typing import Annotated, Any, NamedTuple
 
-from fastapi import APIRouter, Body, Form, Request
+from fastapi import APIRouter, Body, Depends, Form, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from band_portal import accounts, passkeys
-from band_portal.accounts import AccountError, CurrentMember
+from band_portal.accounts import CurrentMember
+from band_portal.errors import PortalError
 from band_portal.web.dependencies import (
     FORM_TIME,
     Db,
     FreshSession,
+    RowId,
     Session,
     Settings,
     is_fresh,
+    sent,
 )
-from band_portal.web.responses import notice, see, templates
+from band_portal.web.responses import member_page, see
 
 router = APIRouter()
 
@@ -40,7 +43,7 @@ def account_page(
     request: Request,
     db: sqlite3.Connection,
     session: CurrentMember,
-    error: AccountError | None = None,
+    error: PortalError | None = None,
     *,
     instruments: InstrumentsForm | None = None,
     rename: RenameForm | None = None,
@@ -51,23 +54,14 @@ def account_page(
         custom = [name for name in saved if name not in accounts.INSTRUMENTS]
         instruments = InstrumentsForm(saved, ", ".join(custom))
     context = {
-        "me": session,
         "fresh": is_fresh(session, FORM_TIME),
         "built_in": accounts.INSTRUMENTS,
         "instruments": instruments,
         "rename": rename,
         "passkeys": passkeys.list_passkeys(db, session.id),
         "max_passkeys": passkeys.MAX_PASSKEYS,
-        "notice": notice(request),
-        "error": error and error.message,
     }
-    status = error.status if error else 200
-    return templates.TemplateResponse(request, "account.html", context, status)
-
-
-@router.get("/")
-def home(_: Session) -> Response:
-    return see("/account")  # until there are songs to show
+    return member_page(request, db, session, "account.html", context, error)
 
 
 @router.post("/logout")
@@ -89,11 +83,11 @@ def instruments(
     db: Db,
     session: Session,
     chosen: Annotated[list[str], Form(default_factory=list)],
-    other: Annotated[str, Form()] = "",
+    other: Annotated[str, Depends(sent("other"))],
 ) -> Response:
     try:
         accounts.set_instruments(db, session.id, chosen, other)
-    except AccountError as error:
+    except PortalError as error:
         return account_page(
             request, db, session, error, instruments=InstrumentsForm(chosen, other)
         )
@@ -109,7 +103,7 @@ def password(
 ) -> Response:
     try:
         accounts.change_password(db, session, password)
-    except AccountError as error:
+    except PortalError as error:
         return account_page(request, db, session, error)
     return see("/account?done=password")
 
@@ -146,12 +140,12 @@ def rename_passkey(
     request: Request,
     db: Db,
     session: FreshSession,
-    passkey_id: int,
-    label: Annotated[str, Form()] = "",
+    passkey_id: RowId,
+    label: Annotated[str, Depends(sent("label"))],
 ) -> Response:
     try:
         passkeys.rename(db, session, passkey_id, accounts.clean_label(label))
-    except AccountError as error:
+    except PortalError as error:
         form = RenameForm(passkey_id, label)
         return account_page(request, db, session, error, rename=form)
     return see("/account?done=renamed")
@@ -159,10 +153,10 @@ def rename_passkey(
 
 @router.post("/account/passkeys/{passkey_id}/remove")
 def remove_passkey(
-    request: Request, db: Db, session: FreshSession, passkey_id: int
+    request: Request, db: Db, session: FreshSession, passkey_id: RowId
 ) -> Response:
     try:
         passkeys.remove(db, session, passkey_id)
-    except AccountError as error:
+    except PortalError as error:
         return account_page(request, db, session, error)
     return see("/account?done=removed")

@@ -26,7 +26,7 @@
   {% if fresh %}
   {% set refused = rename and rename.passkey_id == passkey.id %}
   <details {% if refused %}open{% endif %}>
-    <summary class="inline-flex min-h-11 cursor-pointer items-center text-muted underline hover:text-ink" aria-label="Rename {{ name }}">Rename</summary>
+    <summary class="link" aria-label="Rename {{ name }}">Rename</summary>
     <form class="stack" method="post" action="/account/passkeys/{{ passkey.id }}/rename">
       <label class="field">Name (optional)
         <input name="label" value="{{ rename.label if refused else passkey.label }}" maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off">

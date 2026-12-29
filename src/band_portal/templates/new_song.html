@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% set verb = "Add" if me.can_manage else "Propose" %}
+{% block title %}{{ verb }} a song{% endblock %}
+{% block main %}
+<h1 class="text-3xl font-bold">{{ verb }} a song</h1>
+{% if similar %}{{ parts.similar_songs(similar) }}{% else %}{{ parts.alert(error) }}{% endif %}
+<form class="card" method="post" action="/songs/new">
+  {{ parts.song_fields(form.title, form.artist) }}
+  {% if me.can_manage %}
+  <label class="field">Stage
+    <select name="stage">
+      {% for name in songs.STAGES %}<option value="{{ name }}" {% if name == form.stage %}selected{% endif %}>{{ name | capitalize }}</option>{% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <p class="hint">Everyone can vote on it. Your own vote starts as yes.</p>
+  {% endif %}
+  {% if similar %}<input type="hidden" name="warned" value="{{ form.title }}">{% endif %}
+  <button class="btn btn-main">{{ verb }} {% if similar %}it anyway{% else %}song{% endif %}</button>
+</form>
+{% endblock %}

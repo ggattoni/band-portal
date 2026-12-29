@@ -9,9 +9,9 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
-from band_portal.accounts import AccountError
 from band_portal.config import Config
-from band_portal.web import account, login, members
+from band_portal.errors import PortalError
+from band_portal.web import account, login, members, songs
 from band_portal.web.dependencies import GoTo
 from band_portal.web.responses import PACKAGE, error_response, see
 
@@ -67,8 +67,8 @@ def create_app(config: Config) -> FastAPI:
     async def go_to(_: Request, error: GoTo) -> Response:
         return see(error.path)
 
-    @app.exception_handler(AccountError)
-    async def refused(request: Request, error: AccountError) -> Response:
+    @app.exception_handler(PortalError)
+    async def refused(request: Request, error: PortalError) -> Response:
         return error_response(request, error.message, error.status)
 
     @app.exception_handler(HTTPException)
@@ -78,10 +78,12 @@ def create_app(config: Config) -> FastAPI:
         return error_response(request, message, error.status_code, error.headers)
 
     @app.exception_handler(RequestValidationError)
-    async def bad_form(request: Request, _: RequestValidationError) -> Response:
+    async def invalid(request: Request, error: RequestValidationError) -> Response:
+        if any(problem["loc"][0] == "path" for problem in error.errors()):
+            return error_response(request, "This page doesn't exist.", 404)
         # The default reply repeats what was sent, which could be a password.
         return error_response(request, "Something was missing. Try again.", 400)
 
-    for group in (login, account, members):
+    for group in (login, songs, account, members):
         app.include_router(group.router)
     return app

@@ -12,6 +12,7 @@ from argon2.exceptions import VerificationError
 
 # Forms read these limits. The minimum is also stated in docs/design.md, and
 # lowering it needs a new list of common passwords: see data/README.md.
+# Unlike other fields, passwords count whole characters: an emoji is one, not two.
 MIN_LENGTH = 12
 MAX_LENGTH = 256
 MAX_RAW_LENGTH = 1024  # normalizing very long text is slow

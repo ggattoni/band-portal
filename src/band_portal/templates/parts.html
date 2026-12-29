@@ -20,3 +20,47 @@
 <p class="text-muted">To {{ to }}, first confirm it's you.</p>
 <a class="btn" href="/login?next={{ next | urlencode }}">Confirm it's you</a>
 {% endmacro %}
+
+{# A cover drawn from the song's number, until songs have pictures. #}
+{% macro cover(song, class) %}
+{% set colors = [("#e2573f", "#ffd9a0", "#7d1f3a"), ("#2c7da0", "#e9f5db", "#12324a"), ("#d9a441", "#3a2d1c", "#f1e3c4"), ("#5b8c5a", "#f4f1de", "#24452f"), ("#f2a65a", "#b8342b", "#f7dfb8"), ("#46536b", "#ef8a6b", "#1f2635"), ("#b8c4bb", "#2f3e46", "#6d8b8c"), ("#8d3b72", "#ffc6a8", "#381530")][song.id % 8] %}
+<svg class="shrink-0 {{ class }}" viewBox="0 0 100 100" aria-hidden="true">
+  <rect width="100" height="100" fill="{{ colors[0] }}"/>
+  <path d="M0 0H{{ 15 + song.id * 23 % 40 }}L{{ 45 + song.id * 31 % 45 }} 100H0z" fill="{{ colors[2] }}"/>
+  <circle cx="{{ 28 + song.id * 37 % 47 }}" cy="{{ 28 + song.id * 19 % 41 }}" r="{{ 18 + song.id * 7 % 11 }}" fill="{{ colors[1] }}"/>
+</svg>
+{% endmacro %}
+
+{% macro vote_form(song, votes, from_home=False) %}
+<p class="text-sm">{{ votes.count.yes }} yes, {{ votes.count.maybe }} maybe, {{ votes.count.no }} no.
+  {%- set names = ([] if votes.mine else ["you"]) + votes.waiting_for %}
+  {% if names %}Waiting for {{ names | join(", ") }}.{% else %}Everyone has voted.{% endif %}</p>
+<form class="grid grid-cols-3 gap-2" method="post" action="/songs/{{ song.id }}/vote" aria-label="Your vote on {{ song.title }}">
+  {% if from_home %}<input type="hidden" name="from_home" value="true">{% endif %}
+  {% for choice in songs.CHOICES %}
+  <button class="btn {% if votes.mine == choice %}btn-main{% endif %}" name="choice" value="{{ choice }}" aria-pressed="{{ "true" if votes.mine == choice else "false" }}">{{ choice | capitalize }}</button>
+  {% endfor %}
+</form>
+{% endmacro %}
+
+{% macro song_fields(title, artist) %}
+<label class="field">Title
+  <input name="title" value="{{ title }}" maxlength="{{ songs.MAX_TITLE }}" autocomplete="off" required>
+</label>
+<label class="field">Artist (optional)
+  <input name="artist" value="{{ artist }}" maxlength="{{ songs.MAX_ARTIST }}" autocomplete="off">
+</label>
+{% endmacro %}
+
+{% macro similar_songs(similar) %}
+<section class="card outline-2 outline-accent" role="alert">
+  <h2>Is it already here?</h2>
+  <p class="text-muted">The band has {% if similar | length == 1 %}a song{% else %}songs{% endif %} with this title. Nothing was saved yet.</p>
+  {% for song in similar %}
+  <a class="flex items-center gap-3" href="/songs/{{ song.id }}">
+    {{ cover(song, "size-14 rounded-lg") }}
+    <span class="min-w-0 wrap-break-word"><span class="block font-bold">{{ song.title }}</span><span class="hint">{% if song.artist %}{{ song.artist }}, {% endif %}{{ song.stage | capitalize }}</span></span>
+  </a>
+  {% endfor %}
+</section>
+{% endmacro %}

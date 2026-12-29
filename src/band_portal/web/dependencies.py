@@ -2,15 +2,17 @@
 
 import sqlite3
 import time
-from collections.abc import Iterator
+from collections.abc import Awaitable, Callable, Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Path, Request
+from fastapi.exceptions import RequestValidationError
 
 from band_portal import accounts
-from band_portal.accounts import AccountError, CurrentMember
+from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.db import connect
+from band_portal.errors import PortalError
 
 FRESH_FOR = 15 * 60  # how long after signing in sensitive changes are allowed
 FORM_TIME = 5 * 60  # how long a page leaves to fill in a sensitive form
@@ -41,6 +43,24 @@ def get_db(config: Settings) -> Iterator[sqlite3.Connection]:
         db.close()
 
 
+def sent(field: str) -> Callable[[Request], Awaitable[str]]:
+    """Read a form field that may be empty but not missing.
+
+    FastAPI treats both the same. Use this where saving an empty field erases
+    something, so that a broken or partial form can't do it by accident.
+    """
+
+    async def read(request: Request) -> str:
+        value = (await request.form()).get(field)
+        if not isinstance(value, str):
+            raise RequestValidationError([])
+        return value
+
+    return read
+
+
+# An id in a path. SQLite can't look up numbers over 64 bits.
+RowId = Annotated[int, Path(ge=1, le=2**63 - 1)]
 Db = Annotated[sqlite3.Connection, Depends(get_db)]
 
 
@@ -79,7 +99,7 @@ def recently_signed_in(request: Request, session: Session) -> CurrentMember:
 def admin(session: Session) -> CurrentMember:
     """Require an admin who signed in with a passkey."""
     if not session.is_admin:
-        raise AccountError("Only admins can see this page.", 403)
+        raise PortalError("Only admins can see this page.", 403)
     if session.passkey_count == 0:
         raise GoTo("/account")
     if needs_passkey_login(session):

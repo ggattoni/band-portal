@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ song.title }}{% endblock %}
+{% macro note_form(action, text, refused, button) %}
+<details {% if refused %}open{% endif %}>
+  <summary class="link">{{ "Edit" if text else button }}</summary>
+  <form class="stack" method="post" action="/songs/{{ song.id }}/{{ action }}">
+    {{ caller() }}
+    {# The line break after the tag is dropped by browsers, so the note keeps its own. #}
+    <label class="field"><span class="sr-only">{{ button }}</span>
+      <textarea class="font-mono" name="note" rows="6" maxlength="{{ songs.MAX_NOTE }}">
+{{ refused.note if refused else text }}</textarea>
+    </label>
+    <button class="btn">Save note</button>
+  </form>
+</details>
+{% endmacro %}
+{% macro details_form(title, artist, version) %}
+<form class="stack" method="post" action="/songs/{{ song.id }}/details">
+  {{ parts.song_fields(title, artist) }}
+  <input type="hidden" name="version" value="{{ version }}">
+  {% if similar %}<input type="hidden" name="warned" value="{{ title }}">{% endif %}
+  <button class="btn">Save {% if similar %}it anyway{% else %}song{% endif %}</button>
+</form>
+{% endmacro %}
+{% block main %}
+<div class="flex items-center justify-between gap-3">
+  <a class="link" href="/songs?stage={{ song.stage }}">Songs</a>
+  <button class="btn" type="button" popovertarget="move" aria-label="Stage: {{ song.stage | capitalize }}. Move the song">{{ song.stage | capitalize }}</button>
+</div>
+<section id="move" class="sheet" popover aria-labelledby="move-title">
+  <h2 id="move-title" class="text-xl font-bold">Move to</h2>
+  <form class="mt-4 grid grid-cols-2 gap-2" method="post" action="/songs/{{ song.id }}/move">
+    {% for name in songs.STAGES %}
+    <button class="btn {% if name == song.stage %}btn-main{% endif %}" name="stage" value="{{ name }}" {% if name == song.stage %}aria-current="true"{% endif %}>{{ name | capitalize }}</button>
+    {% endfor %}
+  </form>
+</section>
+<div class="flex items-center gap-3.5">
+  {{ parts.cover(song, "size-21 rounded-xl") }}
+  <div class="min-w-0 wrap-break-word">
+    <h1 class="text-2xl font-bold">{{ song.title }}</h1>
+    {% if song.artist %}<p class="text-muted">{{ song.artist }}</p>{% endif %}
+  </div>
+</div>
+{% if similar %}{{ parts.similar_songs(similar) }}{% else %}{{ parts.alert(error, notice) }}{% endif %}
+{% if details %}
+<section class="card">
+  <h2>Edit title and artist</h2>
+  {{ details_form(details.title, details.artist, details.version) }}
+</section>
+{% endif %}
+{% if song.stage == "proposed" %}
+<section class="stack" aria-label="Votes">{{ parts.vote_form(song, votes) }}</section>
+{% endif %}
+<section class="card">
+  <h2>Shared note</h2>
+  {% if song.shared_note %}<p class="font-mono whitespace-pre-wrap wrap-break-word">{{ song.shared_note }}</p>{% endif %}
+  <p class="hint">{% if song.note_by %}Last changed by {{ song.note_by }}, {{ song.note_at | day }}{% else %}Everyone in the band can read and change it.{% endif %}</p>
+  {% call note_form("shared-note", song.shared_note, refused if refused and refused.is_shared else none, "Add a shared note") %}
+  <input type="hidden" name="version" value="{{ refused.version if refused and refused.is_shared else song.note_version }}">
+  {% endcall %}
+</section>
+<section class="card">
+  <h2>Personal note</h2>
+  {% if personal_note %}<p class="font-mono whitespace-pre-wrap wrap-break-word">{{ personal_note }}</p>{% endif %}
+  <p class="hint">Other members can't see it.</p>
+  {% call note_form("personal-note", personal_note, refused if refused and not refused.is_shared else none, "Add a personal note") %}{% endcall %}
+</section>
+<section class="card">
+  <h2>About</h2>
+  {% if not details %}
+  <details>
+    <summary class="link">Edit title and artist</summary>
+    {{ details_form(song.title, song.artist, song.details_version) }}
+  </details>
+  {% endif %}
+  <ol class="stack text-sm">
+    {% for move in moves %}
+    <li>{{ move.username }} moved it from {{ move.from_stage | capitalize }} to {{ move.to_stage | capitalize }} <span class="text-muted">{{ move.moved_at | day }}</span></li>
+    {% endfor %}
+    <li>{{ song.added_by }} added it <span class="text-muted">{{ song.added_at | day }}</span></li>
+  </ol>
+</section>
+{% endblock %}

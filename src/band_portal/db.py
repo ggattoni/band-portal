@@ -65,6 +65,44 @@ MIGRATIONS = [
     """,
     "ALTER TABLE links ADD COLUMN label TEXT NOT NULL DEFAULT '';",
     "ALTER TABLE passkeys ADD COLUMN label TEXT NOT NULL DEFAULT '';",
+    """
+    CREATE TABLE songs (
+        id INTEGER PRIMARY KEY,
+        title TEXT NOT NULL,
+        artist TEXT NOT NULL,
+        stage TEXT NOT NULL CHECK (stage IN ('proposed', 'approved', 'rehearsing',
+            'repertoire', 'archived', 'retired')),
+        added_by INTEGER NOT NULL REFERENCES members,
+        added_at INTEGER NOT NULL,
+        shared_note TEXT NOT NULL DEFAULT '',
+        note_version INTEGER NOT NULL DEFAULT 0,
+        note_by INTEGER REFERENCES members,
+        note_at INTEGER
+    ) STRICT;
+    CREATE INDEX songs_stage ON songs (stage);
+    CREATE TABLE moves (
+        id INTEGER PRIMARY KEY,
+        song_id INTEGER NOT NULL REFERENCES songs ON DELETE CASCADE,
+        member_id INTEGER NOT NULL REFERENCES members,
+        from_stage TEXT NOT NULL,
+        to_stage TEXT NOT NULL,
+        moved_at INTEGER NOT NULL
+    ) STRICT;
+    CREATE INDEX moves_song ON moves (song_id);
+    CREATE TABLE votes (
+        song_id INTEGER NOT NULL REFERENCES songs ON DELETE CASCADE,
+        member_id INTEGER NOT NULL REFERENCES members,
+        choice TEXT NOT NULL CHECK (choice IN ('yes', 'maybe', 'no')),
+        PRIMARY KEY (song_id, member_id)
+    ) STRICT;
+    CREATE TABLE personal_notes (
+        song_id INTEGER NOT NULL REFERENCES songs ON DELETE CASCADE,
+        member_id INTEGER NOT NULL REFERENCES members,
+        note TEXT NOT NULL,
+        PRIMARY KEY (song_id, member_id)
+    ) STRICT;
+    """,
+    "ALTER TABLE songs ADD COLUMN details_version INTEGER NOT NULL DEFAULT 0;",
 ]
 
 

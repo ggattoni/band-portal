@@ -43,7 +43,7 @@ docker exec band-portal band_portal reset-login USERNAME
 
 Everything is in one SQLite database, `band-portal.db`, on the `/data` volume. While the portal runs there can also be files ending in `-wal` and `-shm` next to it. They belong to the database, so never delete them or copy the database without them.
 
-**Lasting data** stays until someone changes or removes it: Members with their Instruments and roles, password hashes, and passkeys with their names.
+**Lasting data** stays until someone changes or removes it: Members with their Instruments and roles, password hashes, passkeys with their names, and Songs with their moves, Votes and notes. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
 
 **Temporary data** only matters for a while:
 
@@ -73,7 +73,7 @@ docker run --rm -v band-portal:/data --entrypoint tar band-portal -C /data -cf -
 docker start band-portal
 ```
 
-Keep the backup private and on another disk. It holds usernames, visitors' addresses, and hashes of passwords, links and sign-ins. Note your settings too, such as `BAND_PORTAL_URL`, because they aren't in the backup.
+Keep the backup private and on another disk. It holds usernames, visitors' addresses, all notes, and hashes of passwords, links and sign-ins. Note your settings too, such as `BAND_PORTAL_URL`, because they aren't in the backup.
 
 ## Restoring
 

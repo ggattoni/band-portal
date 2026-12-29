@@ -9,10 +9,10 @@ from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
 from band_portal import accounts
-from band_portal.accounts import AccountError
 from band_portal.cli import app as cli
 from band_portal.config import ConfigError, make_config
 from band_portal.db import connect
+from band_portal.errors import PortalError
 from tests.conftest import PASSWORD, link_in
 from tests.test_login import member_id
 
@@ -52,7 +52,7 @@ def test_a_link_used_twice_at_once_works_once(config, db) -> None:
         mine = connect(config.database)
         try:
             results.append(bool(accounts.use_link(mine, token, name, PASSWORD)))
-        except AccountError:
+        except PortalError:
             results.append(False)
         finally:
             mine.close()
@@ -142,7 +142,7 @@ def test_blocking(browser, admin, member, db) -> None:
     for action in ("active", "admin"):
         reply = admin.post(f"/members/{anna}/{action}", data={"value": "false"})
         assert reply.status_code == 400
-    with pytest.raises(AccountError):  # role lost while the page was open
+    with pytest.raises(PortalError):  # role lost while the page was open
         accounts.invite(db, marco)
 
 
@@ -180,7 +180,7 @@ def test_repeated_instruments_count_once(member, db) -> None:
     other = ", ".join(["bass", "Émile", *names, "émile", "HORN 1"])
     accounts.set_instruments(db, marco, ["Bass"], other)
     assert sorted(accounts.instruments(db, marco)) == sorted(["Bass", "Émile", *names])
-    with pytest.raises(AccountError):
+    with pytest.raises(PortalError):
         accounts.set_instruments(db, marco, ["Bass"], other + ", one more")
 
 

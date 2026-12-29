@@ -15,9 +15,10 @@ from webauthn.helpers.structs import (
 )
 
 from band_portal import accounts
-from band_portal.accounts import AccountError, CurrentMember
+from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.db import transaction
+from band_portal.errors import PortalError
 
 CHALLENGE_LIFETIME = 5 * 60
 MAX_PASSKEYS = 20
@@ -62,7 +63,7 @@ def list_passkeys(db: sqlite3.Connection, member_id: int) -> list[sqlite3.Row]:
 
 def _check_room(count: int) -> None:
     if count >= MAX_PASSKEYS:
-        raise AccountError(f"You already have {MAX_PASSKEYS} passkeys.")
+        raise PortalError(f"You already have {MAX_PASSKEYS} passkeys.")
 
 
 def registration_options(
@@ -106,7 +107,7 @@ def register(
             require_user_verification=True,
         )
     except BAD_INPUT as error:
-        raise AccountError("That passkey couldn't be added. Try again.") from error
+        raise PortalError("That passkey couldn't be added. Try again.") from error
     now = int(time.time())
     with transaction(db):
         # The session may have been ended while the browser was asking.
@@ -116,7 +117,7 @@ def register(
             (now, session.token_hash),
         )
         if alive.rowcount != 1:
-            raise AccountError("Sign in again to add a passkey.", 401)
+            raise PortalError("Sign in again to add a passkey.", 401)
         # Others may have been added since this one was started.
         _check_room(len(list_passkeys(db, session.id)))
         try:
@@ -133,7 +134,7 @@ def register(
                 ),
             )
         except sqlite3.IntegrityError as error:
-            raise AccountError("That passkey was already added.") from error
+            raise PortalError("That passkey was already added.") from error
 
 
 def rename(
@@ -155,7 +156,7 @@ def remove(db: sqlite3.Connection, session: CurrentMember, passkey_id: int) -> N
             (session.id,),
         ).fetchone()
         if is_admin and count <= 1:
-            raise AccountError("Admins need a passkey. Add another one first.")
+            raise PortalError("Admins need a passkey. Add another one first.")
         db.execute(
             "DELETE FROM passkeys WHERE id = ? AND member_id = ?",
             (passkey_id, session.id),
@@ -174,7 +175,7 @@ def login_options(db: sqlite3.Connection, config: Config) -> str:
 
 def log_in(db: sqlite3.Connection, config: Config, credential: dict[str, Any]) -> str:
     """Finish signing in and return the session token."""
-    refused = AccountError("That passkey wasn't accepted.", 401)
+    refused = PortalError("That passkey wasn't accepted.", 401)
     try:
         challenge = _spend_challenge(db, credential, None)
         credential_id = base64url_to_bytes(credential["rawId"])

@@ -41,6 +41,18 @@ def list_routes(app) -> list[tuple[str, str]]:
     ]
 
 
+@pytest.mark.parametrize("number", ["0", "-1", str(2**63), "9" * 5000, "x"])
+def test_impossible_ids_are_not_found(app, admin, number) -> None:
+    """A link can contain numbers that SQLite can't hold."""
+    found = [(method, path) for method, path in list_routes(app) if "_id}" in path]
+    assert len(found) == 12
+    data = {"title": "x", "artist": "", "note": "x", "version": 0, "label": "x"}
+    data |= {"stage": "approved", "choice": "yes", "value": "true"}
+    for method, path in found:
+        url = re.sub(r"{\w+}", number, path)
+        assert admin.request(method, url, data=data).status_code == 404, path
+
+
 def test_everything_except_signing_in_needs_an_account(app, browser) -> None:
     public = {
         "/login",

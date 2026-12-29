@@ -40,12 +40,14 @@ The login page may be reachable from the public internet, so login is designed f
 
 ### Songs
 
-- Only the title is required. A possible duplicate shows a warning.
-- Members add Songs as Proposals. Admins can add a Song in any Stage.
-- Any Member can move a Song to any Stage. Every move is recorded with who made it and when.
-- Members vote yes, maybe or no on Proposals and can change their Vote. Votes never move a Song.
-- Each Song has a Shared Note, and a Personal Note per Member.
-- The home screen starts with the Member's parts to learn, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
+- Only the title is required. A Song with the same title, ignoring case, accents and punctuation, shows a warning that can be passed, both when adding a Song and when renaming one. Any Member can correct the title and artist.
+- Members add Songs as Proposals. Proposing counts as a yes, which can be changed. Admins can add a Song in any Stage.
+- Any Member can move a Song to any Stage. Every move is recorded with who made it and when. Moving a Song keeps its Votes, so moving it by mistake loses nothing.
+- Members vote yes, maybe or no on Proposals and can change their Vote. Votes never move a Song. Blocked Members' Votes don't count.
+- Each Song has a Shared Note, and a Personal Note per Member. Notes keep their spaces and line breaks and use an equal-width font, so chords stay above their words unless a line is too long for the screen and wraps. If someone else saved the Shared Note, or the title and artist, first, the portal shows both versions instead of overwriting one.
+- Songs can't be deleted. Mistakes go to Archived.
+- Until Songs have pictures, each gets a cover drawn from its number.
+- The home screen starts with the Songs the Band is rehearsing, which become the Member's own parts to learn once there is material, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
 
 ### Material
 

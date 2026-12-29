@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
 from band_portal import accounts, passkeys
-from band_portal.accounts import AccountError
+from band_portal.errors import PortalError
 from band_portal.web.dependencies import Db, Settings
 from band_portal.web.responses import see, sign_in, templates
 
@@ -41,7 +41,7 @@ def login(
     address = request.client.host if request.client else ""
     try:
         token = accounts.log_in(db, username.strip(), password, address)
-    except AccountError as error:
+    except PortalError as error:
         context = {
             "error": error.message,
             "username": username,
@@ -85,7 +85,7 @@ def use_link(
     link = accounts.find_link(db, token)
     try:
         session = accounts.use_link(db, token, username.strip(), password)
-    except AccountError as error:
+    except PortalError as error:
         if error.status == 410:
             raise
         context = {"link": link, "username": username, "error": error.message}

@@ -11,8 +11,10 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.responses import Response
 
-from band_portal import accounts, passwords
+from band_portal import accounts, passwords, songs
+from band_portal.accounts import CurrentMember
 from band_portal.config import Config
+from band_portal.errors import PortalError
 
 PACKAGE = Path(__file__).parent.parent  # templates/ and static/ are next to web/
 NOTICES = {
@@ -24,6 +26,11 @@ NOTICES = {
     "renamed": "Passkey name saved.",
     "others": "You're signed out everywhere else.",
     "members": "Saved.",
+    "added": "Song added.",
+    "details": "Song saved.",
+    "moved": "Song moved.",
+    "voted": "Vote saved. You can change it while the song is a proposal.",
+    "note": "Note saved.",
 }
 
 
@@ -34,14 +41,33 @@ def format_day(seconds: int) -> str:
 
 
 templates = Jinja2Templates(PACKAGE / "templates")
-LIMITS: dict[str, Any] = {"accounts": accounts, "passwords": passwords}
-templates.env.globals.update(LIMITS)
+MODULES: dict[str, Any] = {  # for their limits and lists
+    "accounts": accounts,
+    "passwords": passwords,
+    "songs": songs,
+}
+templates.env.globals.update(MODULES)
 templates.env.filters["day"] = format_day
 
 
-def notice(request: Request) -> str | None:
-    """Say what the form that led to this page did."""
-    return NOTICES.get(request.query_params.get("done", ""))
+def member_page(
+    request: Request,
+    db: sqlite3.Connection,
+    session: CurrentMember,
+    template: str,
+    context: dict[str, Any],
+    error: PortalError | None = None,
+) -> Response:
+    """Show a page with the menu, and what the last form did or why it failed."""
+    context = {
+        "me": session,
+        "votes_waiting": songs.count_to_vote(db, session.id),
+        "notice": NOTICES.get(request.query_params.get("done", "")),
+        "error": error and error.message,
+        **context,
+    }
+    status = error.status if error else 200
+    return templates.TemplateResponse(request, template, context, status)
 
 
 def see(path: str) -> RedirectResponse:
