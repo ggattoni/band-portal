@@ -13,10 +13,10 @@ Development works on macOS and Linux. On Windows, use WSL.
    cd band-portal
    ```
 
-2. Install dependencies using uv:
+2. Install all dependencies, including the docs tools:
 
    ```bash
-   uv sync --group dev
+   make install
    ```
 
 3. Install prek hooks:
