@@ -1,0 +1,22 @@
+{% macro alert(error, notice=None) %}
+{% if error %}<p class="rounded-xl bg-danger-soft p-4" role="alert">{{ error }}</p>
+{% elif notice %}<p class="rounded-xl bg-card p-4" role="status">{{ notice }}</p>{% endif %}
+{% endmacro %}
+
+{% macro username_field(value="", autocomplete="username") %}
+<label class="field">Username
+  <input name="username" value="{{ value }}" autocomplete="{{ autocomplete }}" autocapitalize="none" spellcheck="false" maxlength="{{ accounts.MAX_USERNAME }}" required>
+</label>
+{% endmacro %}
+
+{% macro new_password(label="Password") %}
+<label class="field">{{ label }}
+  <input name="password" type="password" autocomplete="new-password" minlength="{{ passwords.MIN_LENGTH }}" maxlength="{{ passwords.MAX_LENGTH }}" aria-describedby="password-help" required>
+</label>
+<p id="password-help" class="hint">At least {{ passwords.MIN_LENGTH }} characters. A few unrelated words work well.</p>
+{% endmacro %}
+
+{% macro confirm(next, to) %}
+<p class="text-muted">To {{ to }}, first confirm it's you.</p>
+<a class="btn" href="/login?next={{ next | urlencode }}">Confirm it's you</a>
+{% endmacro %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}Members{% endblock %}
+{% macro toggle(member, action, value, label, question) %}
+<form method="post" action="/members/{{ member.id }}/{{ action }}" data-confirm="{{ question }}">
+  <input type="hidden" name="value" value="{{ value }}">
+  <button class="btn">{{ label }}</button>
+</form>
+{% endmacro %}
+{% block main %}
+<h1 class="text-3xl font-bold">Members</h1>
+{{ parts.alert(error, notice) }}
+{% if new_link %}
+<section class="card outline-2 outline-accent" role="status">
+  <h2>{% if new_link.reset %}Reset link{% else %}Invite link{% if new_link.label %} for {{ new_link.label }}{% endif %}{% endif %}</h2>
+  <p class="text-muted">Send it privately to one person. It works once, for {% if new_link.reset %}24 hours{% else %}7 days{% endif %}, and you won't see it again.</p>
+  <label class="field">Link <input value="{{ new_link.url }}" readonly data-copy-source></label>
+  <button class="btn btn-main" type="button" data-copy>Copy link</button>
+</section>
+{% endif %}
+{% if fresh %}
+<form class="card" method="post" action="/members/invite">
+  <label class="field">Who is the invite for? (optional)
+    <input name="label" value="{{ typed_label }}" maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off" aria-describedby="label-help">
+  </label>
+  <p id="label-help" class="hint">For example "Marco, bass". Only admins see it, to tell invites apart.</p>
+  <button class="btn {% if not new_link %}btn-main{% endif %}">Invite a member</button>
+</form>
+{% else %}
+<section class="card">{{ parts.confirm("/members", "invite or change members") }}</section>
+{% endif %}
+
+{% if invites %}
+<section class="card">
+  <h2>Unused invites</h2>
+  {% for invite in invites %}
+  <div class="flex items-center justify-between gap-3">
+    <div class="min-w-0 wrap-break-word">{{ invite.label or "No name" }}
+      <p class="hint">Created {{ invite.created_at | day }}, expires {{ invite.expires_at | day }}</p>
+    </div>
+    {% if fresh %}<form method="post" action="/members/invites/{{ invite.id }}/cancel"><button class="btn" aria-label="Cancel invite{% if invite.label %} for {{ invite.label }}{% endif %}">Cancel</button></form>{% endif %}
+  </div>
+  {% endfor %}
+</section>
+{% endif %}
+
+{% for member in members %}
+<section class="card">
+  <div>
+    <h2>{{ member.username }}</h2>
+    <p class="hint">{% if not member.is_active %}Blocked{% elif member.is_admin %}Admin{% else %}Member{% endif %}{% if member.id == me.id %} (you){% endif %}{% if member.plays %} · {{ member.plays }}{% endif %}</p>
+  </div>
+  {% if fresh and member.id != me.id %}
+  <div class="flex flex-wrap gap-2">
+    {% if not member.is_active %}
+    {{ toggle(member, "active", "true", "Unblock", "Let " ~ member.username ~ " sign in again?") }}
+    {% else %}
+    {% if member.is_admin %}
+    {{ toggle(member, "admin", "false", "Remove as admin", "Stop " ~ member.username ~ " being an admin?") }}
+    {% else %}
+    <form method="post" action="/members/{{ member.id }}/reset" data-confirm="Sign {{ member.username }} out and remove their password and passkeys? They need the new link to sign in again."><button class="btn">Reset link</button></form>
+    {{ toggle(member, "admin", "true", "Make admin", "Make " ~ member.username ~ " an admin?") }}
+    {% endif %}
+    {{ toggle(member, "active", "false", "Block", "Block " ~ member.username ~ " and sign them out?") }}
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endfor %}
+{% endblock %}

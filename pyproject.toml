@@ -1,0 +1,177 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "band_portal"
+version = "0.1.0"
+description = "A self-hosted web portal for bands: songs, votes, stems and sheet music"
+readme = "README.md"
+license = "MIT"
+requires-python = "==3.12.*"
+authors = [
+    { name = "ggattoni", email = "38949097+ggattoni@users.noreply.github.com" },
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+keywords = []
+dependencies = [
+    "argon2-cffi>=25.1.0",
+    "fastapi>=0.168.4",
+    "jinja2>=3.1.6",
+    "python-multipart>=0.0.37",
+    "starlette>=1.11.2",
+    "typer>=0.12.0",
+    "uvicorn>=0.58.0",
+    "webauthn>=3.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.0",
+    "pytest-cov>=7.0.0",
+    "ruff>=0.14.14",
+    "ty>=0.0.14",
+    "hatch>=1.16.3",
+    "prek>=0.1.0",
+    "pysentry-rs>=0.1.0",
+    "actionlint-py>=1.7.12.25",
+    "zizmor>=1.33.1",
+    "cbor2>=6.3.0",
+    "cryptography>=51.0.1",
+    "httpx2>=2.18.3",
+]
+docs = [
+    "zensical>=0.1.7",
+    "mkdocstrings-python>=2.0.11",
+]
+
+[project.urls]
+Homepage = "https://github.com/ggattoni/band-portal"
+Documentation = "https://ggattoni.github.io/band-portal"
+Repository = "https://github.com/ggattoni/band-portal"
+Issues = "https://github.com/ggattoni/band-portal/issues"
+Changelog = "https://github.com/ggattoni/band-portal/blob/main/CHANGELOG.md"
+
+[project.scripts]
+band_portal = "band_portal.cli:app"
+
+# =============================================================================
+# Hatch
+# =============================================================================
+
+[tool.hatch.build]
+artifacts = ["src/band_portal/static/app.css"]
+
+# Builds the stylesheet: see hatch_build.py
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+include = [
+    "/src",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/band_portal"]
+
+# Matrix testing across Python versions
+[tool.hatch.envs.hatch-test]
+dependency-groups = ["dev"]
+
+[[tool.hatch.envs.hatch-test.matrix]]
+python = ["3.12"]
+
+# =============================================================================
+# Ruff
+# =============================================================================
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "W",      # pycodestyle warnings
+    "F",      # Pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "C4",     # flake8-comprehensions
+    "UP",     # pyupgrade
+    "ARG",    # flake8-unused-arguments
+    "SIM",    # flake8-simplify
+    "TCH",    # flake8-type-checking
+    "PTH",    # flake8-use-pathlib
+    "ERA",    # eradicate
+    "RUF",    # Ruff-specific rules
+]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Form"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["band_portal"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["ARG001"]
+
+# =============================================================================
+# ty (Astral type checker)
+# =============================================================================
+
+[tool.ty.src]
+include = ["**/*.py"]
+
+# =============================================================================
+# Pytest
+# =============================================================================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["error"]  # such as deprecated packages and functions
+addopts = [
+    "-ra",
+    "-q",
+    "--strict-markers",
+    "--strict-config",
+]
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+]
+
+# =============================================================================
+# Coverage
+# =============================================================================
+
+[tool.coverage.run]
+source = ["band_portal"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+    "if TYPE_CHECKING:",
+    "@abstractmethod",
+]
+show_missing = true
+
+# =============================================================================
+# git-cliff (Changelog generation)
+# =============================================================================
+
+[tool.git-cliff]
+config = "cliff.toml"

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>{% block title %}{% endblock %} · Band Portal</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body class="min-h-dvh bg-page font-sans text-ink">
+{% if me %}
+<header class="mx-auto flex max-w-xl items-center gap-1 px-4 pt-4">
+  <span class="mr-auto font-bold">Band Portal</span>
+  <a class="nav" href="/account">Account</a>
+  {% if me.is_admin %}<a class="nav" href="/members">Members</a>{% endif %}
+</header>
+{% endif %}
+<main class="mx-auto flex max-w-xl flex-col gap-6 px-4 py-6">
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

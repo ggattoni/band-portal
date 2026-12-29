@@ -1,0 +1,23 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v1.6.2
+_src_path: gh:ritwiktiwari/copier-astral
+author_email: 38949097+ggattoni@users.noreply.github.com
+author_name: ggattoni
+github_username: ggattoni
+include_cli: true
+include_codecov: false
+include_docker: true
+include_docs: true
+include_github_actions: true
+include_prek: true
+include_pypi_publish: false
+include_renovate: true
+include_security_scanning: true
+license: MIT
+project_description: 'A self-hosted web portal for bands: songs, votes, stems and
+    sheet music'
+project_name: Band Portal
+project_slug: band_portal
+python_version: '3.12'
+python_versions_matrix: '3.12'
+repository_name: band-portal

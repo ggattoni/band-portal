@@ -1,0 +1,41 @@
+@import "tailwindcss" source(none);
+@source "./templates";
+
+@font-face {
+  font-family: "Instrument Sans";
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/static/fonts/InstrumentSans.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --color-page: #23262c;
+  --color-card: #30343c;
+  --color-raised: #414650;
+  --color-ink: #f3f4f6;
+  --color-muted: #b4bac5;
+  --color-line: #8b93a1;
+  --color-accent: #93cfff;
+  --color-on-accent: #0b1c29;
+  --color-danger-soft: #5c2b2b;
+}
+
+@layer base {
+  h1, h2 { text-wrap: balance; line-height: 1.15; }
+  :focus-visible { outline: 3px solid var(--color-ink); outline-offset: 2px; }
+}
+
+@layer components {
+  .card { @apply flex flex-col gap-4 rounded-2xl bg-card p-4; }
+  .card h2 { @apply text-xl font-bold; }
+  .stack { @apply flex flex-col gap-3; }
+  .hint { @apply text-sm text-muted; }
+  .nav { @apply grid min-h-11 place-items-center rounded-lg px-3 text-muted hover:text-ink; }
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg bg-raised px-4 font-semibold hover:brightness-110 disabled:cursor-default disabled:opacity-60; }
+  .btn-main { @apply bg-accent text-on-accent; }
+  .field { @apply flex flex-col gap-1 font-semibold; }
+  .field input { @apply min-h-11 rounded-lg border border-line bg-page px-3 font-normal; }
+  .chip { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full bg-raised px-4 has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2; }
+  .chip input { @apply sr-only; }
+}

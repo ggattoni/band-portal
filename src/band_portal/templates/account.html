@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}Account{% endblock %}
+{% block main %}
+<h1 class="text-3xl font-bold">{{ me.username }}</h1>
+{{ parts.alert(error, notice) }}
+
+<section class="card {% if not passkeys %}outline-2 outline-accent{% endif %}">
+  <h2>Passkeys</h2>
+  {% if not passkeys %}
+  <p class="text-muted">{% if me.is_admin %}Add a passkey to manage members. From then on you sign in with it, and your password alone no longer works.{% else %}Sign in with your fingerprint, face or password manager instead of a password.{% endif %}</p>
+  {% endif %}
+  {% for passkey in passkeys %}
+  {% set name = passkey.label or "Passkey " ~ loop.index %}
+  <div class="stack">
+  <div class="flex items-center justify-between gap-3">
+    <div class="min-w-0 wrap-break-word">{{ name }}
+      <p class="hint">Added {{ passkey.created_at | day }}{% if passkey.last_used_at %}, last used {{ passkey.last_used_at | day }}{% endif %}</p>
+    </div>
+    {% if fresh %}
+    <form method="post" action="/account/passkeys/{{ passkey.id }}/remove" data-confirm="Remove {{ name }}?">
+      <button class="btn" aria-label="Remove {{ name }}">Remove</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if fresh %}
+  {% set refused = rename and rename.passkey_id == passkey.id %}
+  <details {% if refused %}open{% endif %}>
+    <summary class="inline-flex min-h-11 cursor-pointer items-center text-muted underline hover:text-ink" aria-label="Rename {{ name }}">Rename</summary>
+    <form class="stack" method="post" action="/account/passkeys/{{ passkey.id }}/rename">
+      <label class="field">Name (optional)
+        <input name="label" value="{{ rename.label if refused else passkey.label }}" maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off">
+      </label>
+      <button class="btn">Save name</button>
+    </form>
+  </details>
+  {% endif %}
+  </div>
+  {% endfor %}
+  {% set full = passkeys | length >= max_passkeys %}
+  {% if full %}
+  <p class="text-muted">You've reached the maximum of {{ max_passkeys }} passkeys. Remove one to add another.</p>
+  {% endif %}
+  {% if not fresh %}
+  {{ parts.confirm("/account", "change your passkeys") }}
+  {% elif not full %}
+  <div class="stack" data-passkey="add">
+    <label class="field">Name for a new passkey (optional)
+      <input maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off" aria-describedby="passkey-help">
+    </label>
+    <p id="passkey-help" class="hint">For example "Password manager" or "Backup security key". Only you see it.</p>
+    <button class="btn {% if not passkeys %}btn-main{% endif %}" type="button">Add a passkey</button>
+    <p role="alert" hidden></p>
+  </div>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2 id="instruments">Your instruments</h2>
+  <form class="stack" method="post" action="/account/instruments">
+    <div class="flex flex-wrap gap-2" role="group" aria-labelledby="instruments">
+      {% for name in built_in %}
+      <label class="chip"><input type="checkbox" name="chosen" value="{{ name }}" {% if name in instruments.chosen %}checked{% endif %}>{{ name }}</label>
+      {% endfor %}
+    </div>
+    <label class="field">Other
+      <input name="other" value="{{ instruments.other }}" maxlength="{{ accounts.MAX_INSTRUMENTS * (accounts.MAX_INSTRUMENT + 2) }}" aria-describedby="other-help">
+    </label>
+    <p id="other-help" class="hint">Separate several with commas.</p>
+    <button class="btn">Save instruments</button>
+  </form>
+</section>
+
+<section class="card" id="password">
+  <h2>Change password</h2>
+  {% if fresh %}
+  <form class="stack" method="post" action="/account/password">
+    <input type="text" value="{{ me.username }}" autocomplete="username" readonly hidden>
+    {{ parts.new_password("New password") }}
+    <button class="btn">Change password</button>
+  </form>
+  {% else %}
+  {{ parts.confirm("/account#password", "change your password") }}
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Sign out</h2>
+  <form method="post" action="/logout"><button class="btn w-full">Sign out here</button></form>
+  <form method="post" action="/account/sign-out-others"><button class="btn w-full">Sign out everywhere else</button></form>
+</section>
+{% endblock %}

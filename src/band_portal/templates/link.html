@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% set titles = {"setup": "Create the first admin", "invite": "Join your band", "reset": "Set a new password"} %}
+{% block title %}{{ titles[link.kind] }}{% endblock %}
+{% block main %}
+<h1 class="pt-8 text-3xl font-bold">{{ titles[link.kind] }}</h1>
+{% if link.kind == "reset" %}
+<p class="text-muted">For <strong class="text-ink">{{ link.username }}</strong>. Your old passkeys no longer work. You can add them again afterwards.</p>
+{% endif %}
+{{ parts.alert(error) }}
+<form class="stack" method="post">
+  {% if link.kind == "reset" %}
+  <input type="text" value="{{ link.username }}" autocomplete="username" readonly hidden>
+  {% else %}
+  {{ parts.username_field(username) }}
+  {% endif %}
+  {{ parts.new_password() }}
+  <button class="btn btn-main">{% if link.kind == "reset" %}Save password{% else %}Create account{% endif %}</button>
+</form>
+{% endblock %}
