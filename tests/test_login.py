@@ -142,7 +142,8 @@ def test_wrong_methods_say_what_is_allowed(member, path) -> None:
 def test_unknown_blocked_and_wrong_look_the_same(browser, admin, member, db) -> None:
     wrong = browser().log_in("marco", "wrong")
     unknown = browser().log_in("nobody", "wrong")
-    accounts.set_active(db, member_id(db, "anna"), member_id(db, "marco"), False)
+    marco = member_id(db, "marco")
+    admin.post(f"/members/{marco}/active", data={"value": "false"})
     blocked = browser().log_in("marco")
     assert wrong.status_code == unknown.status_code == blocked.status_code == 401
     normal = wrong.text.replace("marco", "X")
@@ -152,7 +153,15 @@ def test_unknown_blocked_and_wrong_look_the_same(browser, admin, member, db) -> 
     assert admin.is_signed_in()
 
 
-def test_guessing_an_account_is_slowed_down(browser, member) -> None:
+def test_one_visitor_cannot_keep_a_member_out(browser, member) -> None:
+    for _ in range(throttle.VISITOR_LIMIT):
+        assert browser().log_in("marco", "wrong").status_code == 401
+    assert browser().log_in("MARCO").status_code == 429
+    assert browser("198.51.100.1").log_in("marco").status_code == 303
+
+
+def test_guessing_an_account_is_slowed_down(browser, member, monkeypatch) -> None:
+    monkeypatch.setattr(throttle, "ACCOUNT_LIMIT", 12)
     for number in range(throttle.ACCOUNT_LIMIT):
         guess = browser(f"198.51.100.{number}").log_in("marco", "wrong")
         assert guess.status_code == 401
@@ -163,7 +172,7 @@ def test_guessing_an_account_is_slowed_down(browser, member) -> None:
 
 def test_passkeys_still_work_while_passwords_are_blocked(browser, member) -> None:
     passkey = member.add_passkey()
-    for _ in range(throttle.ACCOUNT_LIMIT + 1):
+    for _ in range(throttle.VISITOR_LIMIT + 1):
         browser().log_in("marco", "wrong")
     assert browser().passkey_log_in(passkey).status_code == 200
 

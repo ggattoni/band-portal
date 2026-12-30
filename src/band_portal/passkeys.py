@@ -23,7 +23,14 @@ from band_portal.i18n import gettext as _
 
 CHALLENGE_LIFETIME = 5 * 60
 MAX_PASSKEYS = 20
-BAD_INPUT = (WebAuthnException, ValueError, KeyError, TypeError, AttributeError)
+BAD_INPUT = (
+    WebAuthnException,
+    ValueError,
+    KeyError,
+    TypeError,
+    AttributeError,
+    RecursionError,  # deeply nested JSON
+)
 
 
 def _remember(db: sqlite3.Connection, challenge: bytes, member_id: int | None) -> None:
@@ -151,7 +158,10 @@ def rename(
 
 
 def remove(db: sqlite3.Connection, session: CurrentMember, passkey_id: int) -> None:
-    """Remove a passkey. Admins always keep one."""
+    """Remove a passkey, and sign out every other browser: one may have used it.
+
+    Admins always keep one.
+    """
     with transaction(db):
         is_admin, count = db.execute(
             "SELECT is_admin, (SELECT count(*) FROM passkeys"
@@ -160,10 +170,13 @@ def remove(db: sqlite3.Connection, session: CurrentMember, passkey_id: int) -> N
         ).fetchone()
         if is_admin and count <= 1:
             raise PortalError(_("Admins need a passkey. Add another one first."))
-        db.execute(
+        removed = db.execute(
             "DELETE FROM passkeys WHERE id = ? AND member_id = ?",
             (passkey_id, session.id),
         )
+        if removed.rowcount != 1:
+            raise PortalError(_("That passkey wasn't found."), 404)
+        accounts.end_other_sessions(db, session)
 
 
 def login_options(db: sqlite3.Connection, config: Config) -> str:

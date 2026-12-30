@@ -118,9 +118,12 @@ def test_reset_starts_clean(browser, admin, member, db) -> None:
 def test_losing_the_admin_role_cancels_their_links(browser, admin, member, db) -> None:
     marco = member_id(db, "marco")
     reset = link_in(admin.post(f"/members/{marco}/reset").text)
-    admin.post(f"/members/{marco}/admin", data={"value": "true"})
     # An open reset link must not become a way into an admin account.
-    assert browser().get(f"/link/{reset}").status_code == 410
+    promote = {"value": "true"}
+    assert admin.post(f"/members/{marco}/admin", data=promote).status_code == 400
+    assert member.join(reset).status_code == 303
+    member.add_passkey()
+    assert admin.post(f"/members/{marco}/admin", data=promote).status_code == 303
     assert admin.post(f"/members/{marco}/reset").status_code == 400
     assert member.join(accounts.reset_from_server(db, "marco")).status_code == 303
     member.add_passkey()
@@ -128,6 +131,27 @@ def test_losing_the_admin_role_cancels_their_links(browser, admin, member, db) -
     admin.post(f"/members/{marco}/admin", data={"value": "false"})
     assert member.get("/members").status_code == 403
     assert browser().get(f"/link/{invite}").status_code == 410
+
+
+@pytest.mark.parametrize("action", ["admin", "active"])
+def test_repeated_promotion_or_unblock_keeps_session_and_invite(
+    browser, admin, member, db, action
+) -> None:
+    path = f"/members/{member_id(db, 'marco')}"
+    member.add_passkey()
+    assert admin.post(f"{path}/admin", data={"value": "true"}).status_code == 303
+    invite = link_in(member.post("/members/invite").text)
+
+    assert admin.post(f"{path}/{action}", data={"value": "true"}).status_code == 303
+    assert member.get("/members").status_code == 200
+    assert browser().get(f"/link/{invite}").status_code == 200
+
+
+def test_repeated_demotion_keeps_reset_link(admin, member, db) -> None:
+    path = f"/members/{member_id(db, 'marco')}"
+    reset = link_in(admin.post(f"{path}/reset").text)
+    assert admin.post(f"{path}/admin", data={"value": "false"}).status_code == 303
+    assert member.join(reset).status_code == 303
 
 
 def test_blocking(browser, admin, member, db) -> None:
@@ -142,8 +166,6 @@ def test_blocking(browser, admin, member, db) -> None:
     for action in ("active", "admin"):
         reply = admin.post(f"/members/{anna}/{action}", data={"value": "false"})
         assert reply.status_code == 400
-    with pytest.raises(PortalError):  # role lost while the page was open
-        accounts.invite(db, marco)
 
 
 def test_instruments(member, admin) -> None:

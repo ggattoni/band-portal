@@ -1,6 +1,7 @@
 """Adding, opening and changing a song's files."""
 
 import sqlite3
+import time
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -22,6 +23,7 @@ from band_portal.web.responses import attachment, member_page, see
 from band_portal.web.songs import PartForm, song_page
 
 router = APIRouter()
+RECHECK = 60  # seconds between checks that who is uploading is still signed in
 Replacement = Annotated[int | None, Query(ge=1, le=2**63 - 1)]
 
 
@@ -113,7 +115,12 @@ async def upload(
             material.upload_part(config.files, size)
         ) as part:
             async with contextmanager_in_threadpool(_writer(part)) as file:
+                checked_at = time.monotonic()
                 async for chunk in request.stream():
+                    if time.monotonic() - checked_at > RECHECK:
+                        # A blocked member must not hold on to disk space.
+                        await run_in_threadpool(material.check_sender, db, session)
+                        checked_at = time.monotonic()
                     await run_in_threadpool(file.write, chunk)
             file_id = await run_in_threadpool(
                 material.add, db, session, song_id, checked, part

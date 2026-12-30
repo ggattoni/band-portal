@@ -61,7 +61,7 @@
     <form method="post" action="/members/{{ member.id }}/reset" data-confirm="{{ _("Sign %(name)s out and remove their password and passkeys? They need the new link to sign in again.", name=member.username) }}"><button class="btn">{{ _("Reset link") }}</button></form>
     {{ toggle(member, "admin", "true", _("Make admin"), _("Make %(name)s an admin?", name=member.username)) }}
     {% endif %}
-    {{ toggle(member, "active", "false", _("Block"), _("Block %(name)s and sign them out?", name=member.username)) }}
+    {{ toggle(member, "active", "false", _("Block"), _("Block %(name)s and sign them out? If they're an admin, this will remove their admin role. Unblocking won't restore it.", name=member.username)) }}
     {% endif %}
   </div>
   {% endif %}

@@ -1,7 +1,9 @@
 """Command-line interface for band_portal."""
 
+import resource
 import sqlite3
 from contextlib import closing
+from logging import getLogger
 from typing import Annotated
 
 import typer
@@ -63,6 +65,18 @@ def open_portal(port: int) -> tuple[Config, sqlite3.Connection]:
     return config, connect(config.database)
 
 
+def raise_file_limit() -> None:
+    """Leave room for visitor connections without lowering an existing limit."""
+    soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+    target = 65536 if hard == resource.RLIM_INFINITY else min(hard, 65536)
+    if soft == resource.RLIM_INFINITY or soft >= target:
+        return
+    try:
+        resource.setrlimit(resource.RLIMIT_NOFILE, (target, hard))
+    except (OSError, ValueError) as error:
+        getLogger(__name__).warning("Keeping open file limit at %s: %s", soft, error)
+
+
 @app.command()
 def serve(host: str = "127.0.0.1", port: Port = 8000) -> None:
     """Start the portal. On first start, print the link that creates the admin."""
@@ -75,6 +89,7 @@ def serve(host: str = "127.0.0.1", port: Port = 8000) -> None:
             "\nRestart the portal to get a new one.\n"
             f"\n  {config.origin}/link/{token}\n"
         )
+    raise_file_limit()
     # No access log: it would record one-time links.
     # Proxy headers are only believed from FORWARDED_ALLOW_IPS (127.0.0.1).
     uvicorn.run(

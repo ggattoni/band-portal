@@ -2,10 +2,13 @@
 
 import io
 import logging
+import math
 import os
 import re
 import shutil
 import sqlite3
+import subprocess
+import sys
 import time
 import unicodedata
 import zipfile
@@ -13,11 +16,9 @@ from collections.abc import Buffer, Collection, Generator, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path, PureWindowsPath
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from typing import Literal, get_args
 from uuid import uuid4
-
-from tinytag import TinyTag, TinyTagException
 
 from band_portal import accounts, songs
 from band_portal.accounts import DAY, CurrentMember
@@ -65,6 +66,7 @@ SAME_LENGTH = 0.5  # seconds; formats such as MP3 add a little silence
 PART = ".part"  # ends the names of files that aren't complete yet
 PENDING = ".pending"
 CHUNK = 1024 * 1024
+PARSE_TIME = 2  # seconds of work a recording may take to measure
 
 # After its time in the trash a file may be deleted at any moment, so it can't be
 # listed or restored any more.
@@ -266,7 +268,7 @@ def odd_lengths(files: list[File]) -> set[int]:
 # Adding
 
 
-def clean_name(name: str, *, number: int = 1) -> str:
+def clean_name(name: str) -> str:
     """Make a file name safe to offer for download, keeping it recognizable."""
     name = unicodedata.normalize("NFC", name).replace("\\", "/").rpartition("/")[2]
 
@@ -278,9 +280,10 @@ def clean_name(name: str, *, number: int = 1) -> str:
     stem = printable(name.removesuffix(suffix)).strip().lstrip(".") or "file"
     if PureWindowsPath(stem).is_reserved():
         stem = "_" + stem
-    end = printable(suffix).rstrip(". ")
-    if number > 1:
-        end = f" {number}{end}"
+    return _fit_name(stem, printable(suffix).rstrip(". "))
+
+
+def _fit_name(stem: str, end: str) -> str:
     # Leave room for the extension and duplicate counter even in a UTF-8 ZIP.
     end = end[: MAX_NAME - 4]
     while form_length(end) > MAX_NAME - 4 or len(end.encode()) > 251:
@@ -472,12 +475,80 @@ def reserve(folder: Path, size: int) -> Generator[None]:
             _reserved.remove(size)
 
 
+MEASURE = """
+import sys
+from contextlib import redirect_stdout
+from tinytag import TinyTag, TinyTagException
+
+try:
+    with redirect_stdout(sys.stderr):
+        duration = TinyTag.get(sys.argv[1], tags=False).duration
+except TinyTagException:
+    duration = None
+if duration is not None:
+    print(duration)
+"""
+_measurement_slots = BoundedSemaphore(3)  # one measuring, two waiting
+_measuring = Lock()
+
+
+def _measure(path: Path, deadline: float) -> float | None:
+    command = [sys.executable, "-c", MEASURE, path]
+
+    def remaining() -> float:
+        seconds = deadline - time.monotonic()
+        if seconds <= 0:
+            raise subprocess.TimeoutExpired(command, PARSE_TIME)
+        return seconds
+
+    remaining()
+    with subprocess.Popen(command, stdout=subprocess.PIPE) as process:
+        try:
+            output, _ = process.communicate(timeout=remaining())
+        except subprocess.TimeoutExpired:
+            process.kill()
+            raise
+        if process.returncode:
+            raise subprocess.CalledProcessError(process.returncode, command)
+        if not output:
+            return None
+        try:
+            duration = float(output)
+        except ValueError:
+            log.warning("Invalid recording duration: expected a number")
+            return None
+        if not math.isfinite(duration) or duration < 0:
+            log.warning("Invalid recording duration: %s", duration)
+            return None
+        return duration
+
+
 def _length(path: Path) -> float | None:
-    """Return the length of a recording in seconds, if it can be read."""
-    try:
-        return TinyTag.get(path, tags=False).duration
-    except TinyTagException:
+    """Return the length of a recording in seconds, if it can be read.
+
+    A file made to be slow to read would hold up everyone's pages, so there is a time
+    limit, and only one is read at once.
+    """
+    deadline = time.monotonic() + PARSE_TIME
+    if not _measurement_slots.acquire(blocking=False):
+        log.warning("Skipping recording duration: measurement queue full")
         return None
+    try:
+        if not _measuring.acquire(timeout=max(0, deadline - time.monotonic())):
+            log.warning("Timed out waiting to measure a recording")
+            return None
+        try:
+            return _measure(path, deadline)
+        finally:
+            _measuring.release()
+    except subprocess.TimeoutExpired:
+        log.warning("Timed out measuring a recording")
+        return None
+    except (OSError, subprocess.CalledProcessError):
+        log.exception("Could not measure a recording")
+        return None
+    finally:
+        _measurement_slots.release()
 
 
 @dataclass(frozen=True)
@@ -556,6 +627,14 @@ def _trash(db: sqlite3.Connection, file_id: int) -> None:
     )
 
 
+def check_sender(db: sqlite3.Connection, member: CurrentMember) -> CurrentMember:
+    """Check that who is uploading is still signed in."""
+    current = accounts.session_by_hash(db, member.token_hash)
+    if current is None:
+        raise PortalError(_("You were signed out. Sign in again, then upload."), 403)
+    return current
+
+
 def add(
     db: sqlite3.Connection,
     member: CurrentMember,
@@ -565,12 +644,7 @@ def add(
 ) -> int:
     """Keep a complete upload. A file it replaces goes to the trash."""
     with prepare(part, new.kind) as ready, transaction(db):
-        current = accounts.session_by_hash(db, member.token_hash)
-        if current is None:
-            raise PortalError(
-                _("You were signed out. Sign in again, then upload."), 403
-            )
-        member = current
+        member = check_sender(db, member)
         if saved := _saved_upload(db, member, song_id, new, ready.size):
             return saved
         if old := _replaced(db, member, song_id, new):
@@ -752,16 +826,21 @@ class _Chunks(io.RawIOBase):
 def zip_stems(files: list[File], folder: Path) -> Iterator[bytes]:
     """Write a ZIP of a song's stems, without keeping it in memory or on disk."""
     names: set[str] = set()
+    numbers: dict[str, int] = {}  # the next one to try for a repeated title
     out = _Chunks()
     # Recordings barely shrink, so level 0 only packs them. Plain "stored" entries
     # can't be read by every program when their size comes after them.
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=0) as archive:
         for file in files:
-            title = archive_name(file.title) + file.extension
-            name, number = clean_name(title), 2
+            suffix = file.extension
+            name = clean_name(archive_name(file.title) + suffix)
+            key = name.casefold()
+            stem = name.removesuffix(suffix)
+            number = numbers.get(key, 2)
             while name.casefold() in names:
-                name = clean_name(title, number=number)
+                name = _fit_name(stem, f" {number}{suffix}")
                 number += 1
+            numbers[key] = number
             names.add(name.casefold())
             large = file.size >= zipfile.ZIP64_LIMIT // 2
             with (

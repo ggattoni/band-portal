@@ -114,10 +114,11 @@ def password(
     password: Annotated[str, Form()],
 ) -> Response:
     try:
-        accounts.change_password(db, session, password)
+        kept = accounts.change_password(db, session, password)
     except PortalError as error:
         return account_page(request, db, session, error)
-    return see("/account?done=password")
+    # A passkey added by whoever knew the old password would still work.
+    return see(f"/account?done={'password-only' if kept else 'password'}")
 
 
 @router.post("/account/sign-out-others")

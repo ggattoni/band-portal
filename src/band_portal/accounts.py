@@ -266,20 +266,21 @@ def end_other_sessions(db: sqlite3.Connection, session: CurrentMember) -> None:
 def log_in(db: sqlite3.Connection, username: str, password: str, address: str) -> str:
     """Sign in with a password."""
     limits = throttle.keys(username, address)
-    if wait := throttle.begin(db, limits):
-        minutes = -(-wait // 60)
-        raise PortalError(
-            ngettext(
-                "Too many attempts. Try again in {count} minute.",
-                "Too many attempts. Try again in {count} minutes.",
-                minutes,
-            ).format(count=minutes),
-            429,
-        )
     query = "SELECT * FROM members WHERE username = ? AND is_active"
-    member = db.execute(query, (username,)).fetchone()
-    if not passwords.verify(member and member["password_hash"], password):
-        raise PortalError(_("Wrong username or password."), 401)
+    with passwords.queue():  # before counting: being refused here isn't a failure
+        if wait := throttle.begin(db, limits):
+            minutes = -(-wait // 60)
+            raise PortalError(
+                ngettext(
+                    "Too many attempts. Try again in {count} minute.",
+                    "Too many attempts. Try again in {count} minutes.",
+                    minutes,
+                ).format(count=minutes),
+                429,
+            )
+        member = db.execute(query, (username,)).fetchone()
+        if not passwords.verify(member and member["password_hash"], password):
+            raise PortalError(_("Wrong username or password."), 401)
     throttle.succeeded(db, limits)
     with transaction(db):
         # Read again: the password or role may have changed while we checked.
@@ -306,8 +307,8 @@ def _has_passkey(db: sqlite3.Connection, member_id: int) -> bool:
 
 def change_password(
     db: sqlite3.Connection, session: CurrentMember, password: str
-) -> None:
-    """Set a new password and sign the member out everywhere else."""
+) -> bool:
+    """Change the password, end other sessions and report whether passkeys remain."""
     if problem := passwords.problem(password, session.username):
         raise PortalError(problem)
     password_hash = passwords.hash_password(password)
@@ -324,6 +325,7 @@ def change_password(
         )
         db.execute("DELETE FROM links WHERE member_id = ?", (session.id,))
         _end_sessions(db, session.id, keep=session.token_hash)
+        return _has_passkey(db, session.id)
 
 
 def instruments(db: sqlite3.Connection, member_id: int) -> list[str]:
@@ -375,18 +377,18 @@ def set_language(db: sqlite3.Connection, member_id: int, language: str) -> None:
 # What admins do
 
 
-def check_admin(db: sqlite3.Connection, admin_id: int) -> None:
-    """Check again under the write lock, in case the role was just removed."""
-    row = db.execute(
-        "SELECT 1 FROM members WHERE id = ? AND is_admin AND is_active", (admin_id,)
-    )
-    if not row.fetchone():
+def check_admin(db: sqlite3.Connection, admin: CurrentMember) -> None:
+    """Check again under the write lock, in case the role or sign-in just ended."""
+    current = session_by_hash(db, admin.token_hash)
+    if current is None or not current.can_manage:
         raise PortalError(_("Only admins can do that."), 403)
 
 
-def _target(db: sqlite3.Connection, admin_id: int, member_id: int) -> sqlite3.Row:
-    check_admin(db, admin_id)
-    if admin_id == member_id:  # also guarantees that an admin always remains
+def _target(
+    db: sqlite3.Connection, admin: CurrentMember, member_id: int
+) -> sqlite3.Row:
+    check_admin(db, admin)
+    if admin.id == member_id:  # also guarantees that an admin always remains
         raise PortalError(_("You can't do that to your own account."))
     member = db.execute("SELECT * FROM members WHERE id = ?", (member_id,)).fetchone()
     if member is None:
@@ -414,7 +416,8 @@ def list_invites(db: sqlite3.Connection) -> list[sqlite3.Row]:
 
 def clean_label(label: str) -> str:
     """Tidy the optional name of an invite or passkey."""
-    label = " ".join(label.split())
+    # Half an emoji, which only JSON can carry, can't be stored.
+    label = " ".join(label.encode(errors="replace").decode().split())
     if form_length(label) > MAX_LABEL:
         raise PortalError(
             _("Use at most {limit} characters for the name.").format(limit=MAX_LABEL)
@@ -422,17 +425,17 @@ def clean_label(label: str) -> str:
     return label
 
 
-def invite(db: sqlite3.Connection, admin_id: int, label: str = "") -> str:
+def invite(db: sqlite3.Connection, admin: CurrentMember, label: str = "") -> str:
     """Create a one-time invite. Only admins see the label, to tell invites apart."""
     with transaction(db):
-        check_admin(db, admin_id)
-        return _new_link(db, "invite", created_by=admin_id, label=label)
+        check_admin(db, admin)
+        return _new_link(db, "invite", created_by=admin.id, label=label)
 
 
-def cancel_invite(db: sqlite3.Connection, admin_id: int, link_id: int) -> None:
+def cancel_invite(db: sqlite3.Connection, admin: CurrentMember, link_id: int) -> None:
     """Make an unused invite stop working."""
     with transaction(db):
-        check_admin(db, admin_id)
+        check_admin(db, admin)
         db.execute("DELETE FROM links WHERE id = ? AND kind = 'invite'", (link_id,))
 
 
@@ -448,25 +451,41 @@ def _lock(db: sqlite3.Connection, member_id: int, unusable_hash: str) -> None:
     _end_sessions(db, member_id)
 
 
-def reset_link(db: sqlite3.Connection, admin_id: int, member_id: int) -> str:
+def reset_link(db: sqlite3.Connection, admin: CurrentMember, member_id: int) -> str:
     """Lock a member who isn't an admin and create a one-time link to reopen."""
     unusable_hash = passwords.unusable_hash()
     with transaction(db):
-        member = _target(db, admin_id, member_id)
+        member = _target(db, admin, member_id)
         if member["is_admin"] or not member["is_active"]:
             raise PortalError(
                 _("Reset links are for active members. Reset an admin on the server.")
             )
         _lock(db, member_id, unusable_hash)
-        return _new_link(db, "reset", member_id, admin_id)
+        return _new_link(db, "reset", member_id, admin.id)
 
 
 def set_admin(
-    db: sqlite3.Connection, admin_id: int, member_id: int, value: bool
+    db: sqlite3.Connection, admin: CurrentMember, member_id: int, value: bool
 ) -> None:
     """Make a member an admin, or stop them being one."""
     with transaction(db):
-        _target(db, admin_id, member_id)
+        member = _target(db, admin, member_id)
+        if member["is_admin"] == value:
+            return
+        if value and not member["is_active"]:
+            raise PortalError(
+                _("Only active members can be admins. Unblock {member} first.").format(
+                    member=member["username"]
+                )
+            )
+        # Otherwise their password alone would be enough to add the first passkey,
+        # and so to manage the band.
+        if value and not _has_passkey(db, member_id):
+            raise PortalError(
+                _("Admins need a passkey. Ask {member} to add one first.").format(
+                    member=member["username"]
+                )
+            )
         db.execute("UPDATE members SET is_admin = ? WHERE id = ?", (value, member_id))
         # Links they made, and links that could take over their account.
         db.execute(
@@ -475,12 +494,18 @@ def set_admin(
 
 
 def set_active(
-    db: sqlite3.Connection, admin_id: int, member_id: int, value: bool
+    db: sqlite3.Connection, admin: CurrentMember, member_id: int, value: bool
 ) -> None:
-    """Block or restore a member. Blocking signs them out at once."""
+    """Block or restore a member. Blocking signs them out and ends an admin's role."""
     with transaction(db):
-        _target(db, admin_id, member_id)
-        db.execute("UPDATE members SET is_active = ? WHERE id = ?", (value, member_id))
+        member = _target(db, admin, member_id)
+        if member["is_active"] == value:
+            return
+        # Older versions left the admin flag set on blocked accounts.
+        db.execute(
+            "UPDATE members SET is_active = ?, is_admin = 0 WHERE id = ?",
+            (value, member_id),
+        )
         db.execute(
             "DELETE FROM links WHERE member_id = ?1 OR created_by = ?1", (member_id,)
         )

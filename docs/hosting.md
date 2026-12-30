@@ -19,19 +19,33 @@ docker build -t band-portal .
 
 Choose the address before inviting anyone. Passkeys belong to it, so changing it means everyone adds theirs again.
 
-If `FORWARDED_ALLOW_IPS` doesn't match your proxy, all visitors look like one address and share one limit on failed logins. Never set it to `*`: visitors could then fake their address.
+If `FORWARDED_ALLOW_IPS` doesn't match your proxy, all visitors look like one address and share one limit on failed logins. The portal warns once if the client address is missing from a received `X-Forwarded-For` list. This is a hint, not a configuration check: a missing header produces no warning. When the proxy runs on the host and the portal in a container, the proxy address is usually the gateway of the container's network, not `127.0.0.1`. Never set it to `*`: visitors could then fake their address.
 
 ## First admin
 
 ```bash
-docker run -d --name band-portal -p 127.0.0.1:8000:8000 -v band-portal:/data -e BAND_PORTAL_URL=http://localhost:8000 band-portal
+docker run -d --name band-portal -p 127.0.0.1:8000:8000 -v band-portal:/data -e BAND_PORTAL_URL=http://localhost:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --init band-portal
 ```
+
+The options from `--read-only` on aren't required, but they limit what an attacker could do with a flaw in the portal or in the tools it downloads with. Raise `--memory` if downloads of long videos fail.
 
 ```bash
 docker logs band-portal
 ```
 
 Open the link from the log to name the band and create the first Admin, then add a passkey. The link works once, for 24 hours. Restart the container to get a new one.
+
+## Opening it to the internet
+
+Anyone can find a public address, so expect strangers on the sign-in page. Before opening it:
+
+1. Put a proxy with HTTPS in front, such as Caddy, nginx or [Tailscale Funnel](https://tailscale.com/kb/1223/funnel). Keep the portal's own port on `127.0.0.1`, as above, so that nobody can go around the proxy.
+2. Set `BAND_PORTAL_URL` to the public address. Verify that the proxy forwards visitor addresses in `X-Forwarded-For` and that `FORWARDED_ALLOW_IPS` matches the proxy address as seen by the portal. Check `docker logs band-portal` for warnings.
+3. Create the first Admin and add a passkey straight away.
+4. Ask everyone to add a passkey. Members can then sign in without typing a password, but their passwords still work and should be strong and unique. Admins with a passkey must use it to sign in.
+5. Set up backups on another disk.
+
+Update often: rebuild the image with `docker build --pull --no-cache` to get security fixes for everything in it. If you don't need YouTube downloads, set `BAND_PORTAL_YOUTUBE` to `off`.
 
 ## YouTube downloads
 

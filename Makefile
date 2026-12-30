@@ -65,9 +65,10 @@ test-matrix-cov: css
 	uv run hatch test --all --cover
 
 
-# Dependency vulnerability scanning
+# Dependency vulnerability scanning. The ignored problem is in Pillow's ImageMath,
+# which the portal doesn't use. It fails again once there's a version with the fix.
 pysentry:
-	uv run pysentry-rs
+	uv run pysentry-rs --ignore-while-no-fix GHSA-rr9w-vmjp-9cg9
 
 
 # Documentation

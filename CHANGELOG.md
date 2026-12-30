@@ -16,3 +16,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Nightly backups of the database
 - The band's own name, logo and accent color
 - English and Italian, chosen by each member
+- Limits that keep one visitor or one file from holding up the portal

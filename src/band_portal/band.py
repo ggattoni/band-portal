@@ -76,7 +76,7 @@ def save(
     if not re.fullmatch("#[0-9a-f]{6}", accent):
         raise PortalError(_("Choose a color like #93cfff."))
     with transaction(db):
-        accounts.check_admin(db, admin.id)
+        accounts.check_admin(db, admin)
         band = find(db)
         if (band.name, band.accent) == (name, accent):
             return
@@ -94,15 +94,16 @@ def save(
 def _png(picture: bytes) -> bytes:
     """Check the chunks, then decode and keep only the pixels."""
     refused = PortalError(_("That picture can't be used as a logo."), 415)
-    if len(picture) < 24 or len(picture) > MAX_LOGO:
-        raise refused
-    # Bound the dimensions before asking the decoder to open the image.
-    if not all(1 <= side <= LOGO_SIDE for side in struct.unpack(">II", picture[16:24])):
+    if len(picture) > MAX_LOGO:
         raise refused
     try:
         stream = BytesIO(picture)
         with Image.open(stream, formats=["PNG"]) as image:
             if not isinstance(image, PngImagePlugin.PngImageFile) or image.is_animated:
+                raise refused
+            # Opening reads the headers only. A file can hold several sizes, and this
+            # is the one that would be decoded.
+            if max(image.size) > LOGO_SIDE:
                 raise refused
             image.verify()
             # Pillow stops after reading the IEND header, before its checksum.
@@ -111,7 +112,14 @@ def _png(picture: bytes) -> bytes:
                 raise refused
         with Image.open(BytesIO(picture), formats=["PNG"]) as image:
             pixels = image.convert("RGBA")
-    except (OSError, ValueError, SyntaxError, struct.error) as error:
+    except (
+        Image.DecompressionBombError,
+        Image.DecompressionBombWarning,
+        OSError,
+        ValueError,
+        SyntaxError,
+        struct.error,
+    ) as error:
         raise refused from error
     pixels.info.clear()
     output = BytesIO()
@@ -128,7 +136,7 @@ def save_logo(
         picture = _png(picture)
         logo = hashlib.sha256(picture).hexdigest()[:16]
     with transaction(db):
-        accounts.check_admin(db, admin.id)
+        accounts.check_admin(db, admin)
         current = find(db).logo
         if current == logo:
             return current

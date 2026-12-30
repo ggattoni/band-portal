@@ -6,11 +6,13 @@ from typing import Annotated, NamedTuple
 from fastapi import APIRouter, Form, Path, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
+from starlette.requests import ClientDisconnect
 from starlette.responses import Response
 
 from band_portal import band
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
+from band_portal.i18n import gettext as _
 from band_portal.web.dependencies import Admin, Db
 from band_portal.web.responses import member_page, see
 
@@ -69,9 +71,11 @@ async def save_logo(
     request: Request, db: Db, session: Admin, expected: str
 ) -> Response:
     """Receive the picture as the whole body, like other uploads."""
-    logo = await run_in_threadpool(
-        band.save_logo, db, session, await request.body(), expected
-    )
+    try:
+        picture = await request.body()
+    except ClientDisconnect as error:
+        raise PortalError(_("The upload was interrupted.")) from error
+    logo = await run_in_threadpool(band.save_logo, db, session, picture, expected)
     return JSONResponse({"logo": logo})
 
 

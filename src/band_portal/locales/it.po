@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2026-12-30 18:32+0100\n"
+"POT-Creation-Date: 2026-12-30 18:52+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -119,6 +119,16 @@ msgstr "Usa al massimo {limit} caratteri per il nome."
 #: src/band_portal/accounts.py
 msgid "Reset links are for active members. Reset an admin on the server."
 msgstr "I link di ripristino sono per i membri attivi. Un admin si ripristina dal server."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "Only active members can be admins. Unblock {member} first."
+msgstr "Solo i membri attivi possono essere admin. Prima sblocca {member}."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "Admins need a passkey. Ask {member} to add one first."
+msgstr "Agli admin serve una passkey. Chiedi prima a {member} di aggiungerne una."
 
 #: src/band_portal/accounts.py
 #, python-brace-format
@@ -254,8 +264,16 @@ msgid "Admins need a passkey. Add another one first."
 msgstr "Agli admin serve una passkey. Prima aggiungine un'altra."
 
 #: src/band_portal/passkeys.py
+msgid "That passkey wasn't found."
+msgstr "Passkey non trovata."
+
+#: src/band_portal/passkeys.py
 msgid "That passkey wasn't accepted."
 msgstr "Questa passkey non è stata accettata."
+
+#: src/band_portal/passwords.py
+msgid "The portal is busy. Try again in a moment."
+msgstr "Il portale è occupato. Riprova tra poco."
 
 #: src/band_portal/passwords.py
 #, python-brace-format
@@ -495,8 +513,8 @@ msgstr "Aggiunta il %(day)s"
 
 #: src/band_portal/templates/account.html
 #, python-format
-msgid "Remove %(name)s?"
-msgstr "Rimuovere %(name)s?"
+msgid "Remove %(name)s and sign out everywhere else?"
+msgstr "Rimuovere %(name)s e chiudere tutte le altre sessioni?"
 
 #: src/band_portal/templates/account.html
 #, python-format
@@ -1009,8 +1027,8 @@ msgstr "Blocca"
 
 #: src/band_portal/templates/members.html
 #, python-format
-msgid "Block %(name)s and sign them out?"
-msgstr "Bloccare %(name)s e chiudere le sue sessioni?"
+msgid "Block %(name)s and sign them out? If they're an admin, this will remove their admin role. Unblocking won't restore it."
+msgstr "Bloccare %(name)s e chiudere le sue sessioni? Se è admin, perderà il ruolo. Lo sblocco non lo ripristinerà."
 
 #: src/band_portal/templates/new_song.html src/band_portal/templates/songs.html
 msgid "Add a song"
@@ -1378,7 +1396,7 @@ msgstr "Solo chi ha aggiunto questo file o un admin può sostituirlo."
 msgid "This file is empty."
 msgstr "Questo file è vuoto."
 
-#: src/band_portal/web/material.py
+#: src/band_portal/web/band.py src/band_portal/web/material.py
 msgid "The upload was interrupted."
 msgstr "Il caricamento è stato interrotto."
 
@@ -1403,12 +1421,16 @@ msgid "Password changed. You're signed out everywhere else."
 msgstr "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse."
 
 #: src/band_portal/web/responses.py
+msgid "Password changed. You're signed out everywhere else. Your passkeys still work: remove any you don't recognize."
+msgstr "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse. Le tue passkey funzionano ancora: rimuovi quelle che non riconosci."
+
+#: src/band_portal/web/responses.py
 msgid "Passkey added."
 msgstr "Passkey aggiunta."
 
 #: src/band_portal/web/responses.py
-msgid "Passkey removed."
-msgstr "Passkey rimossa."
+msgid "Passkey removed. You're signed out everywhere else."
+msgstr "Passkey rimossa. Le sessioni sugli altri dispositivi sono state chiuse."
 
 #: src/band_portal/web/responses.py
 msgid "Passkey name saved."

@@ -29,8 +29,12 @@ NOTICES = {
     "again": N_("Your change wasn't made. Now that you've signed in, make it again."),
     "instruments": N_("Instruments saved."),
     "password": N_("Password changed. You're signed out everywhere else."),
+    "password-only": N_(
+        "Password changed. You're signed out everywhere else. Your passkeys still work:"
+        " remove any you don't recognize."
+    ),
     "passkey": N_("Passkey added."),
-    "removed": N_("Passkey removed."),
+    "removed": N_("Passkey removed. You're signed out everywhere else."),
     "renamed": N_("Passkey name saved."),
     "others": N_("You're signed out everywhere else."),
     "members": N_("Saved."),

@@ -18,7 +18,7 @@
       <p class="hint">{% if passkey.last_used_at %}{% trans day=passkey.created_at | day, used=passkey.last_used_at | day %}Added {{ day }}, last used {{ used }}{% endtrans %}{% else %}{% trans day=passkey.created_at | day %}Added {{ day }}{% endtrans %}{% endif %}</p>
     </div>
     {% if fresh %}
-    <form method="post" action="/account/passkeys/{{ passkey.id }}/remove" data-confirm="{{ _("Remove %(name)s?", name=name) }}">
+    <form method="post" action="/account/passkeys/{{ passkey.id }}/remove" data-confirm="{{ _("Remove %(name)s and sign out everywhere else?", name=name) }}">
       <button class="btn" aria-label="{{ _("Remove %(name)s", name=name) }}">{{ _("Remove") }}</button>
     </form>
     {% endif %}

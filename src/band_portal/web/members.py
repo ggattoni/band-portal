@@ -73,13 +73,13 @@ def invite(
         label = accounts.clean_label(label)
     except PortalError as error:
         return members_page(request, db, session, error, typed_label=label)
-    url = link_url(config, accounts.invite(db, session.id, label))
+    url = link_url(config, accounts.invite(db, session, label))
     return members_page(request, db, session, new_link=NewLink(url, label))
 
 
 @router.post("/members/invites/{link_id}/cancel")
 def cancel_invite(db: Db, session: FreshAdmin, link_id: RowId) -> Response:
-    accounts.cancel_invite(db, session.id, link_id)
+    accounts.cancel_invite(db, session, link_id)
     return see("/members?done=members")
 
 
@@ -91,15 +91,22 @@ def reset(
     session: FreshAdmin,
     member_id: RowId,
 ) -> Response:
-    url = link_url(config, accounts.reset_link(db, session.id, member_id))
+    url = link_url(config, accounts.reset_link(db, session, member_id))
     return members_page(request, db, session, new_link=NewLink(url, reset=True))
 
 
 @router.post("/members/{member_id}/admin")
 def set_admin(
-    db: Db, session: FreshAdmin, member_id: RowId, value: Annotated[bool, Form()]
+    request: Request,
+    db: Db,
+    session: FreshAdmin,
+    member_id: RowId,
+    value: Annotated[bool, Form()],
 ) -> Response:
-    accounts.set_admin(db, session.id, member_id, value)
+    try:
+        accounts.set_admin(db, session, member_id, value)
+    except PortalError as error:
+        return members_page(request, db, session, error)
     return see("/members?done=members")
 
 
@@ -107,5 +114,5 @@ def set_admin(
 def set_active(
     db: Db, session: FreshAdmin, member_id: RowId, value: Annotated[bool, Form()]
 ) -> Response:
-    accounts.set_active(db, session.id, member_id, value)
+    accounts.set_active(db, session, member_id, value)
     return see("/members?done=members")

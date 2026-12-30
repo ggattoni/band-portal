@@ -67,7 +67,7 @@ def test_members_propose_and_admins_choose_the_stage(admin, member, db) -> None:
 
 
 def test_an_admin_without_a_passkey_only_proposes(admin, member, db) -> None:
-    admin.post(f"/members/{member_id(db, 'marco')}/admin", data={"value": "true"})
+    db.execute("UPDATE members SET is_admin = 1")
     data = {"title": "Northbound", "stage": "repertoire"}
     assert member.post("/songs/new", data=data).status_code == 403
     member.add_passkey()

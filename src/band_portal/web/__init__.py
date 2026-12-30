@@ -2,6 +2,8 @@
 
 from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
 from contextlib import asynccontextmanager, closing
+from ipaddress import ip_address
+from logging import getLogger
 
 from fastapi import FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
@@ -22,6 +24,7 @@ from band_portal.jobs import Jobs
 from band_portal.web import account, band, login, material, members, songs
 from band_portal.web.dependencies import GoTo
 from band_portal.web.responses import PACKAGE, error_response, see
+from band_portal.web.slow import SlowBodies
 
 MAX_BODY = 64 * 1024  # of everything except uploaded files
 HEADERS = {
@@ -35,6 +38,18 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Robots-Tag": "noindex",
 }
+
+log = getLogger(__name__)
+
+
+def _forwarded_host(item: str) -> str:
+    """Strip optional ports without splitting a bare IPv6 address."""
+    host, separator, port = item.rpartition(":")
+    if separator and port.isdecimal() and (":" not in host or host.endswith("]")):
+        item = host
+    if item.startswith("[") and item.endswith("]"):
+        return item[1:-1]
+    return item
 
 
 def create_app(config: Config) -> FastAPI:
@@ -58,6 +73,7 @@ def create_app(config: Config) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.config = config
+    app.state.proxy_ignored = False
     app.mount("/static", StaticFiles(directory=PACKAGE / "static"), "static")
 
     @app.middleware("http")
@@ -66,10 +82,14 @@ def create_app(config: Config) -> FastAPI:
     ) -> Response:
         """Apply the checks and headers every request needs."""
         i18n.start_request(request.headers.get("accept-language", ""))
+        check_proxy(request)
         if problem := refusal(request):
             response = await run_in_threadpool(early_error, request, *problem)
         else:
             response = await call_next(request)
+        return protect(request, response)
+
+    def protect(request: Request, response: Response) -> Response:
         response.headers.update(HEADERS)
         # "no-cache" keeps a copy, but asks if it's still current. Otherwise pages
         # could use old scripts after an update.
@@ -80,6 +100,32 @@ def create_app(config: Config) -> FastAPI:
         if config.secure:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
+
+    def check_proxy(request: Request) -> None:
+        """Say once if visitors' addresses are being ignored: they'd share limits."""
+        if app.state.proxy_ignored or not request.client:
+            return
+        visitors = request.headers.getlist("x-forwarded-for")
+        if not visitors:
+            return
+        proxy = request.client.host
+        try:
+            address = ip_address(proxy)
+        except ValueError:
+            return
+        for header in visitors:
+            for item in header.split(","):
+                try:
+                    if ip_address(_forwarded_host(item.strip())) == address:
+                        return
+                except ValueError:
+                    continue
+        app.state.proxy_ignored = True
+        log.warning(
+            "The client address %s isn't in X-Forwarded-For. If that's your proxy,"
+            " check FORWARDED_ALLOW_IPS.",
+            proxy,
+        )
 
     def early_error(
         request: Request,
@@ -106,6 +152,9 @@ def create_app(config: Config) -> FastAPI:
         # Browsers always say which site a form or script came from.
         if request.headers.get("origin") != config.origin:
             return N_("This request came from another site."), 403
+        # Sent with both, the length would be checked but not followed.
+        if "transfer-encoding" in request.headers:
+            return N_("Content-Length is required."), 411
         length = request.headers.get("content-length", "")
         if not (length.isascii() and length.isdigit()):
             return N_("Content-Length is required."), 411
@@ -139,6 +188,12 @@ def create_app(config: Config) -> FastAPI:
         # The default reply repeats what was sent, which could be a password.
         return early_error(request, N_("Something was missing. Try again."), 400)
 
+    @app.exception_handler(Exception)
+    def broken(request: Request, _error: Exception) -> Response:
+        # Answered outside `guard`, and without the database: it may be what failed.
+        return protect(request, PlainTextResponse(_("That didn't work."), 500))
+
+    app.add_middleware(SlowBodies)
     # The band's /uploads/logo comes before the songs' /uploads/{song_id}.
     for group in (login, band, songs, material, account, members):
         app.include_router(group.router)

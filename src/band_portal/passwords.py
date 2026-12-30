@@ -4,12 +4,15 @@ import gzip
 import secrets
 import threading
 import unicodedata
+from collections.abc import Generator
+from contextlib import contextmanager
 from functools import cache
 from importlib.resources import files
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
+from band_portal.errors import PortalError
 from band_portal.i18n import gettext as _
 
 # Forms read these limits. The minimum is also stated in docs/design.md, and
@@ -22,6 +25,19 @@ MAX_RAW_LENGTH = 1024  # normalizing very long text is slow
 _hasher = PasswordHasher()  # Argon2id, 64 MiB per hash
 # Two at a time, so a flood of logins can't use up the server's memory.
 _slots = threading.BoundedSemaphore(2)
+# Those waiting hold a thread that pages need too, so only a few may.
+_queue = threading.BoundedSemaphore(10)
+
+
+@contextmanager
+def queue() -> Generator[None]:
+    """Hold a place among the logins being checked, or refuse when it's too busy."""
+    if not _queue.acquire(blocking=False):
+        raise PortalError(_("The portal is busy. Try again in a moment."), 503)
+    try:
+        yield
+    finally:
+        _queue.release()
 
 
 def _normalize(password: str) -> str:

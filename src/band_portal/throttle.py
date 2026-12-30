@@ -6,8 +6,11 @@ import time
 
 from band_portal.db import transaction
 
-ACCOUNT_LIMIT = 8
+# One visitor's failures at one account are limited most. All failures at an account
+# have a far higher limit, or anyone could keep a member out by failing on purpose.
+VISITOR_LIMIT = 8
 ADDRESS_LIMIT = 30
+ACCOUNT_LIMIT = 300
 MAX_WAIT = 15 * 60
 FORGET_AFTER = 24 * 60 * 60
 
@@ -20,8 +23,10 @@ def keys(username: str, address: str) -> dict[str, int]:
             address = str(ipaddress.ip_network((ip, 64), strict=False))
     except ValueError:
         pass
+    account = username.lower()[:64]
     return {
-        f"account:{username.lower()[:64]}": ACCOUNT_LIMIT,
+        f"visitor:{address} {account}": VISITOR_LIMIT,
+        f"account:{account}": ACCOUNT_LIMIT,
         f"address:{address}": ADDRESS_LIMIT,
     }
 
@@ -64,9 +69,9 @@ def succeeded(db: sqlite3.Connection, limits: dict[str, int]) -> None:
     The account starts afresh. The address only gets this attempt back, so
     someone with an account can't use it to clear their guesses at others.
     """
-    account, address = limits
+    visitor, account, address = limits
     with transaction(db):
-        db.execute("DELETE FROM throttle WHERE key = ?", (account,))
+        db.execute("DELETE FROM throttle WHERE key IN (?, ?)", (visitor, account))
         db.execute(
             "UPDATE throttle SET failures = max(failures - 1, 0), blocked_until = 0"
             " WHERE key = ?",
