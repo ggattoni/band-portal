@@ -7,7 +7,9 @@ repos:
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: ^src/band_portal/static/fonts/ # kept as published
       - id: end-of-file-fixer
+        exclude: ^src/band_portal/static/fonts/
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
