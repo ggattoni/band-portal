@@ -7,6 +7,7 @@
 {% if similar %}{{ parts.similar_songs(similar) }}{% else %}{{ parts.alert(error) }}{% endif %}
 <form class="card" method="post" action="/songs/new">
   {{ parts.song_fields(form.title, form.artist) }}
+  {{ parts.link_field(form.link, "YouTube link (optional)") }}
   {% if me.can_manage %}
   <label class="field">Stage
     <select name="stage">

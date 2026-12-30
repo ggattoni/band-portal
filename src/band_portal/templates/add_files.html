@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% set heading = "Replace a file" if old else "Add files" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block head %}<script src="/static/upload.js" defer></script>{% endblock %}
+{% block main %}
+<div class="stack">
+  <a class="link self-start" href="/songs/{{ song.id }}">{{ song.title }}</a>
+  <h1 class="text-3xl font-bold">{{ heading }}</h1>
+</div>
+{{ parts.alert(error) }}
+{{ parts.instrument_list(instruments) }}
+<form class="card" data-upload="/uploads/{{ song.id }}" data-done="/songs/{{ song.id }}?done=files" data-max="{{ max_file }}"
+  data-kinds="{{ material.FORMATS | tojson | forceescape }}" data-instruments="{{ instruments | tojson | forceescape }}"
+  data-reference="{{ reference.id if reference else 0 }}"
+  data-reference-version="{{ song.reference_version }}"
+  {% if old %}data-old="{{ {"kind": old.kind, "instrument": old.instrument, "label": old.label, "replaces": old.id, "version": old.version} | tojson | forceescape }}"{% endif %}>
+  {% if old %}
+  <p>The new file takes the place of <strong>{{ old.title }}</strong>, which goes to the trash.</p>
+  {% else %}
+  <h2>From this device</h2>
+  <p class="text-muted">Recordings, stems, sheet music or anything else, up to {{ max_file | size }} each.</p>
+  {% endif %}
+  <label class="field">{% if old %}New file{% else %}Files{% endif %}
+    <input type="file" {% if old %}{% if material.FORMATS[old.kind] %}accept="{{ material.FORMATS[old.kind] | join(",") }}"{% endif %}{% else %}multiple{% endif %}>
+  </label>
+  <ul class="stack" data-files></ul>
+  <p class="rounded-xl bg-danger-soft p-4" role="alert" hidden></p>
+  <button class="btn btn-main" hidden>Upload</button>
+  <noscript><p class="hint">Uploading needs JavaScript.</p></noscript>
+</form>
+<template id="file-row">
+  <li class="stack rounded-xl bg-page p-3">
+    <div class="flex items-center justify-between gap-3">
+      <strong class="min-w-0 wrap-anywhere" data-name></strong>
+      <button class="link shrink-0" type="button" data-remove>Remove</button>
+    </div>
+    <label class="field" data-for="kind">What is it?
+      <select name="kind">
+        <option value="reference">Reference track</option>
+        <option value="stem">Stem</option>
+        <option value="sheet">Sheet music</option>
+        <option value="attachment">Other file</option>
+      </select>
+    </label>
+    <p class="hint" data-replaces hidden>It takes the place of the current reference track, which goes to the trash.</p>
+    <div class="stack" data-for="part">{{ parts.part_fields("", "") }}</div>
+    <progress class="h-2 w-full" max="1" value="0" hidden></progress>
+    <p class="text-sm" role="status" data-status hidden></p>
+  </li>
+</template>
+{% if not old %}
+<section class="card">
+  <h2>From YouTube</h2>
+  {% if reference and not reference.video %}
+  <p class="text-muted">The song has an uploaded reference track, so a link is only kept, not downloaded.</p>
+  {% elif not youtube_on %}
+  <p class="text-muted">Downloads are turned off on this server, so a link is only kept.</p>
+  {% else %}
+  <p class="text-muted">The sound becomes the reference track. It downloads in the background, once there is a connection.</p>
+  {% endif %}
+  {% if not link or link.can_change(me) %}
+  <form class="stack" method="post" action="/songs/{{ song.id }}/youtube">
+    <input type="hidden" name="link_id" value="{{ refused.link_id if refused else (link.id if link else 0) }}">
+    {{ parts.link_field(refused.link if refused else (link.url if link else "")) }}
+    <button class="btn">Save link</button>
+  </form>
+  {% else %}
+  <p class="hint">{{ link.added_by }} added a link already. Only they or an admin can change it.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

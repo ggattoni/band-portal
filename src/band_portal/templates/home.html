@@ -6,10 +6,11 @@
 {{ parts.alert(error, notice) }}
 <section class="stack">
   <h1 class="text-3xl font-bold">Songs to learn</h1>
-  {% for song in to_learn %}
+  {% for song, own in to_learn %}
   <a class="flex items-center gap-3.5 rounded-2xl bg-card p-3" href="/songs/{{ song.id }}">
     {{ parts.cover(song, "size-18 rounded-lg") }}
-    <span class="min-w-0 wrap-break-word"><span class="block text-lg font-bold">{{ song.title }}</span><span class="hint">{{ song.artist }}</span></span>
+    <span class="min-w-0 wrap-break-word"><span class="block text-lg font-bold">{{ song.title }}</span>{% if song.artist %}<span class="hint block">{{ song.artist }}</span>{% endif %}
+      {%- if own %}<span class="block text-sm text-accent">{% for file in own %}{{ file.title }} {{ file.kind }}{{ ", " if not loop.last }}{% endfor %}</span>{% elif plays %}<span class="hint block">Nothing for {{ plays | join(" or ") }} yet</span>{% endif %}</span>
   </a>
   {% else %}
   <p class="text-muted">Nothing right now. Songs the band is rehearsing show up here.</p>
@@ -34,4 +35,14 @@
   <a class="btn" href="/songs/new">Propose a song</a>
   {% endif %}
 </section>
+{% if recent %}
+<section class="stack">
+  <h2 class="text-xl font-bold">Recently added</h2>
+  <ul class="stack">
+    {% for file in recent %}
+    <li><a class="block rounded-2xl bg-card p-3 wrap-anywhere" href="/songs/{{ file.song_id }}"><span class="block font-semibold">{{ file.title }}{% if file.kind in ("stem", "sheet") %} {{ file.kind }}{% endif %}</span><span class="hint">{{ file.song_title }}. {% if file.video %}From YouTube{% else %}Added by {{ file.added_by }}{% endif %}, {{ file.added_at | day }}</span></a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

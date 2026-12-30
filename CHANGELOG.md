@@ -12,3 +12,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Project scaffold and design
 - Accounts with one-time links, passwords and passkeys
 - Songs with stages, votes and notes
+- Reference tracks, stems, sheets and attachments, with YouTube downloads and a trash
+- Nightly backups of the database

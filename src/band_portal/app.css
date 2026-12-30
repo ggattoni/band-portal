@@ -41,6 +41,11 @@
   .field { @apply flex flex-col gap-1 font-semibold; }
   .field :is(input, select, textarea) { @apply min-h-11 rounded-lg border border-line bg-page px-3 font-normal; }
   .field textarea { @apply py-2; }
+  .field input[type="file"] { @apply py-2 file:mr-3 file:cursor-pointer file:rounded-md file:bg-raised file:px-3 file:py-1; }
+  progress { @apply appearance-none overflow-hidden rounded-full bg-raised; }
+  progress::-webkit-progress-bar { @apply bg-raised; }
+  progress::-webkit-progress-value { @apply bg-accent; }
+  progress::-moz-progress-bar { @apply bg-accent; }
   .chip { @apply inline-flex min-h-11 cursor-pointer items-center rounded-full bg-raised px-4 has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-3 has-focus-visible:outline-offset-2; }
   .chip input { @apply sr-only; }
 }

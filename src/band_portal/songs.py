@@ -35,6 +35,7 @@ class Song:
     added_by: str
     added_at: int
     details_version: int
+    reference_version: int
     shared_note: str
     note_version: int
     note_by: str | None
@@ -61,7 +62,8 @@ class SimilarSongsError(PortalError):
 
 SONG = """
     SELECT songs.id, title, artist, stage, adder.username AS added_by, added_at,
-        details_version, shared_note, note_version, editor.username AS note_by, note_at
+        details_version, reference_version, shared_note, note_version,
+        editor.username AS note_by, note_at
     FROM songs JOIN members AS adder ON adder.id = songs.added_by
     LEFT JOIN members AS editor ON editor.id = songs.note_by
 """
@@ -188,6 +190,8 @@ def add(
     artist: str,
     stage: Stage = "proposed",
     warned: str = "",
+    *,
+    video: str | None = None,
 ) -> int:
     """Add a song. Proposing it counts as a yes, which can be changed.
 
@@ -205,6 +209,12 @@ def add(
         ).fetchone()[0]
         if stage == "proposed":
             db.execute("INSERT INTO votes VALUES (?, ?, 'yes')", (song_id, member.id))
+        if video:
+            db.execute(
+                "INSERT INTO youtube (song_id, video, state, added_by)"
+                " VALUES (?, ?, 'waiting', ?)",
+                (song_id, video, member.id),
+            )
     return song_id
 
 

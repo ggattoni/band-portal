@@ -192,13 +192,18 @@ def _end_sessions(
 
 def find_session(db: sqlite3.Connection, token: str) -> CurrentMember | None:
     """Return the signed-in member and how they signed in."""
+    return session_by_hash(db, digest(token))
+
+
+def session_by_hash(db: sqlite3.Connection, token_hash: bytes) -> CurrentMember | None:
+    """Look up a session again without keeping the original cookie."""
     row = db.execute(
         "SELECT members.id, username, is_admin, passkey_handle, token_hash, method,"
         " authenticated_at, (SELECT count(*) FROM passkeys"
         " WHERE member_id = members.id) AS passkey_count"
         " FROM sessions JOIN members ON members.id = member_id"
         " WHERE token_hash = ? AND expires_at > ? AND is_active",
-        (digest(token), int(time.time())),
+        (token_hash, int(time.time())),
     ).fetchone()
     if row is None:
         return None

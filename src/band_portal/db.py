@@ -103,6 +103,45 @@ MIGRATIONS = [
     ) STRICT;
     """,
     "ALTER TABLE songs ADD COLUMN details_version INTEGER NOT NULL DEFAULT 0;",
+    """
+    CREATE TABLE files (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,  -- old links never open other files
+        song_id INTEGER NOT NULL REFERENCES songs,
+        kind TEXT NOT NULL
+            CHECK (kind IN ('reference', 'stem', 'sheet', 'attachment')),
+        video TEXT,  -- id of the YouTube video it came from, NULL for an upload
+        instrument TEXT NOT NULL,
+        label TEXT NOT NULL,
+        name TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        seconds REAL,
+        stored TEXT NOT NULL UNIQUE,
+        version INTEGER NOT NULL DEFAULT 0,
+        added_by INTEGER NOT NULL REFERENCES members,
+        added_at INTEGER NOT NULL,
+        deleted_at INTEGER
+    ) STRICT;
+    CREATE INDEX files_song ON files (song_id);
+    CREATE UNIQUE INDEX files_one_reference ON files (song_id)
+        WHERE kind = 'reference' AND deleted_at IS NULL;
+    CREATE TABLE youtube (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,  -- new each time a link is saved
+        song_id INTEGER NOT NULL UNIQUE REFERENCES songs,
+        video TEXT NOT NULL,
+        state TEXT NOT NULL CHECK (state IN ('waiting', 'failed', 'done')),
+        message TEXT NOT NULL DEFAULT '',
+        tries INTEGER NOT NULL DEFAULT 0,
+        next_at INTEGER NOT NULL DEFAULT 0,
+        added_by INTEGER NOT NULL REFERENCES members
+    ) STRICT;
+    """,
+    """
+    ALTER TABLE files ADD COLUMN upload_id TEXT;
+    CREATE UNIQUE INDEX files_upload ON files (added_by, song_id, upload_id)
+        WHERE upload_id IS NOT NULL;
+    """,
+    "ALTER TABLE songs ADD COLUMN reference_restores INTEGER NOT NULL DEFAULT 0;",
+    "ALTER TABLE songs RENAME COLUMN reference_restores TO reference_version;",
 ]
 
 
@@ -126,10 +165,11 @@ def transaction(db: sqlite3.Connection) -> Generator[None]:
     db.execute("BEGIN IMMEDIATE")
     try:
         yield
+        db.execute("COMMIT")
     except BaseException:
-        db.execute("ROLLBACK")
+        if db.in_transaction:
+            db.execute("ROLLBACK")
         raise
-    db.execute("COMMIT")
 
 
 def migrate(path: Path) -> None:

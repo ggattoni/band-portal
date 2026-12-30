@@ -32,8 +32,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Stage 2: Runtime
 FROM python:3.12-alpine AS runtime
 
-# Install Alpine's security fixes, and drop pip, which the portal doesn't use
+# Install Alpine's security fixes, and what downloads from YouTube need: deno runs
+# YouTube's scripts and ffmpeg repackages the sound. Drop pip, which nothing uses.
 RUN apk upgrade --no-cache && \
+    apk add --no-cache deno ffmpeg && \
     pip uninstall --yes --root-user-action=ignore pip
 
 # Create non-root user for security

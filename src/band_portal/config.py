@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
+MB = 1024 * 1024
+
 
 class ConfigError(ValueError):
     """A setting is missing or unsafe."""
@@ -13,12 +15,24 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class Config:
-    """Where the portal keeps its data and the one address it answers on."""
+    """Where the portal keeps its data, its one address and its limits."""
 
     data_dir: Path
     origin: str
     host: str
     hostname: str
+    max_file: int = 200 * MB
+    youtube: bool = True
+
+    @property
+    def files(self) -> Path:
+        """Folder of the uploaded and downloaded files."""
+        return self.data_dir / "files"
+
+    @property
+    def backups(self) -> Path:
+        """Folder of the nightly copies of the database."""
+        return self.data_dir / "backups"
 
     @property
     def database(self) -> Path:
@@ -36,7 +50,9 @@ class Config:
         return "__Host-session" if self.secure else "session"
 
 
-def make_config(url: str, data_dir: Path) -> Config:
+def make_config(
+    url: str, data_dir: Path, max_file_mb: str = "200", youtube: str = "on"
+) -> Config:
     """Validate the public address and build the settings."""
     try:
         parts = urlsplit(url.strip())
@@ -58,7 +74,18 @@ def make_config(url: str, data_dir: Path) -> Config:
         raise ConfigError("BAND_PORTAL_URL needs a hostname: passkeys reject IPs")
     default = 443 if parts.scheme == "https" else 80
     host = name if port in (None, default) else f"{name}:{port}"
-    return Config(data_dir, f"{parts.scheme}://{host}", host, name)
+    if not (max_file_mb.isascii() and max_file_mb.isdigit() and int(max_file_mb)):
+        raise ConfigError("BAND_PORTAL_MAX_FILE_MB must be a whole number, like 200")
+    if youtube not in ("on", "off"):
+        raise ConfigError("BAND_PORTAL_YOUTUBE must be on or off")
+    return Config(
+        data_dir,
+        f"{parts.scheme}://{host}",
+        host,
+        name,
+        max_file=int(max_file_mb) * MB,
+        youtube=youtube == "on",
+    )
 
 
 def load_config(port: int) -> Config:
@@ -66,4 +93,6 @@ def load_config(port: int) -> Config:
     return make_config(
         os.environ.get("BAND_PORTAL_URL", f"http://localhost:{port}"),
         Path(os.environ.get("BAND_PORTAL_DATA", "data")),
+        os.environ.get("BAND_PORTAL_MAX_FILE_MB", "200"),
+        os.environ.get("BAND_PORTAL_YOUTUBE", "on"),
     )

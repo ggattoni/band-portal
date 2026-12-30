@@ -43,6 +43,14 @@ def get_db(config: Settings) -> Iterator[sqlite3.Connection]:
         db.close()
 
 
+def get_wake(request: Request) -> Callable[[], None]:
+    """Return what makes the background work look for something to do."""
+    return request.app.state.jobs.wake
+
+
+Wake = Annotated[Callable[[], None], Depends(get_wake)]
+
+
 def sent(field: str) -> Callable[[Request], Awaitable[str]]:
     """Read a form field that may be empty but not missing.
 

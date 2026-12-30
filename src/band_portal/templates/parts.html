@@ -64,3 +64,57 @@
   {% endfor %}
 </section>
 {% endmacro %}
+
+{% macro instrument_list(instruments) %}
+<datalist id="instruments">{% for name in instruments %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+{% endmacro %}
+
+{% macro part_fields(instrument, label, kind="stem") %}
+<label class="field"><span>Instrument<span data-optional {% if kind != "sheet" %}hidden{% endif %}> (empty for a full score)</span></span>
+  <input name="instrument" value="{{ instrument }}" list="instruments" maxlength="{{ accounts.MAX_INSTRUMENT }}" autocomplete="off" {% if kind == "stem" %}required{% endif %}>
+</label>
+<label class="field">Label (optional)
+  <input name="label" value="{{ label }}" maxlength="{{ material.MAX_LABEL }}" autocomplete="off" placeholder="Such as solo or second voice">
+</label>
+{% endmacro %}
+
+{% macro link_field(value, label="Link") %}
+<label class="field">{{ label }}
+  <input name="link" value="{{ value }}" type="text" inputmode="url" maxlength="{{ youtube.MAX_LINK }}" autocomplete="off" autocapitalize="none" spellcheck="false">
+</label>
+{% endmacro %}
+
+{# A file of a song. `refused` holds a change to it that wasn't saved. #}
+{% macro file_row(file, me, odd=False, refused=None) %}
+<li class="stack rounded-xl bg-page p-3">
+  <div>
+    <p class="font-semibold wrap-anywhere">{{ file.title }}</p>
+    {% if file.name != file.title %}<p class="hint wrap-anywhere">{{ file.name }}</p>{% endif %}
+    <p class="hint wrap-anywhere">{{ file.extension[1:] | upper or "File" }}, {% if file.seconds %}{{ file.seconds | duration }}, {% endif %}{{ file.size | size }}. {% if file.video %}From YouTube{% else %}Added by {{ file.added_by }}{% endif %}, {{ file.added_at | day }}</p>
+    {% if odd %}<p class="text-sm text-accent">Its length differs from the other stems, so they may not line up.</p>{% endif %}
+  </div>
+  {% if file.media_type and file.kind != "sheet" %}
+  <audio class="w-full" controls preload="none" src="/files/{{ file.id }}" aria-label="{{ file.title }}"></audio>
+  {% endif %}
+  <div class="flex flex-wrap items-center gap-x-5">
+    {% if file.media_type and file.kind == "sheet" %}<a class="link" href="/files/{{ file.id }}" target="_blank" rel="noopener">Open<span class="sr-only"> {{ file.title }}</span></a>{% endif %}
+    <a class="link" href="/files/{{ file.id }}?download=true">Download<span class="sr-only"> {{ file.title }}</span></a>
+    {% if file.can_change(me) %}
+    <details class="open:basis-full" {% if refused %}open{% endif %}>
+      <summary class="link">Change<span class="sr-only"> {{ file.title }}</span></summary>
+      <div class="stack">
+        {% if file.kind in ("stem", "sheet") %}
+        <form class="stack" method="post" action="/files/{{ file.id }}/edit">
+          {{ part_fields(refused.instrument if refused else file.instrument, refused.label if refused else file.label, file.kind) }}
+          <input type="hidden" name="version" value="{{ refused.version if refused else file.version }}">
+          <button class="btn">Save</button>
+        </form>
+        {% endif %}
+        <a class="btn" href="/songs/{{ file.song_id }}/add?replaces={{ file.id }}">Replace with another file</a>
+        <form method="post" action="/files/{{ file.id }}/delete"><button class="btn w-full">Move to trash</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+</li>
+{% endmacro %}

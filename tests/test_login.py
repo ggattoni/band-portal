@@ -45,9 +45,9 @@ def list_routes(app) -> list[tuple[str, str]]:
 def test_impossible_ids_are_not_found(app, admin, number) -> None:
     """A link can contain numbers that SQLite can't hold."""
     found = [(method, path) for method, path in list_routes(app) if "_id}" in path]
-    assert len(found) == 12
+    assert len(found) == 21
     data = {"title": "x", "artist": "", "note": "x", "version": 0, "label": "x"}
-    data |= {"stage": "approved", "choice": "yes", "value": "true"}
+    data |= {"stage": "approved", "choice": "yes", "value": "true", "instrument": ""}
     for method, path in found:
         url = re.sub(r"{\w+}", number, path)
         assert admin.request(method, url, data=data).status_code == 404, path
@@ -550,6 +550,10 @@ def test_pages_have_their_stylesheet_and_script(browser) -> None:
     page = browser().get("/login").text
     files = re.findall(r'(?:href|src)="(/static/[^"]+)"', page)
     assert "/static/app.css" in files
+    style = browser().get("/static/app.css")
+    assert style.headers["cache-control"] == "no-cache"
+    same = {"If-None-Match": style.headers["etag"]}
+    assert browser().get("/static/app.css", headers=same).status_code == 304
     for file in files:
         assert browser().get(file).status_code == 200, file
 

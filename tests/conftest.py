@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from band_portal import accounts, passwords
 from band_portal.config import Config, make_config
 from band_portal.db import connect, migrate
+from band_portal.jobs import Jobs
 from band_portal.web import create_app
 from tests.authenticator import Authenticator
 
@@ -83,7 +84,9 @@ def config(tmp_path: Path) -> Config:
 @pytest.fixture
 def app(config: Config) -> FastAPI:
     migrate(config.database)
-    return create_app(config)
+    app = create_app(config)
+    app.state.jobs = Jobs(config)  # not running, unless a test starts the app
+    return app
 
 
 @pytest.fixture
@@ -117,3 +120,19 @@ def member(browser: Callable[..., Browser], admin: Browser) -> Browser:
     token = link_in(admin.post("/members/invite").text)
     assert marco.join(token, "marco").status_code == 303
     return marco
+
+
+@pytest.fixture
+def other(browser: Callable[..., Browser], admin: Browser) -> Browser:
+    """Browser of `luca`, another member."""
+    luca = browser()
+    token = link_in(admin.post("/members/invite").text)
+    assert luca.join(token, "luca").status_code == 303
+    return luca
+
+
+@pytest.fixture
+def song(member: Browser) -> int:
+    """Id of a song that `marco` proposed."""
+    reply = member.post("/songs/new", data={"title": "Slow Tide"})
+    return int(reply.headers["location"].split("/")[2].split("?")[0])

@@ -10,7 +10,7 @@
 
 A self-hosted web portal for one band: propose songs, vote on them, and keep the recordings, stems and sheet music everyone needs to learn them.
 
-**Status:** early development. Accounts, songs, votes and notes work; recordings and sheet music come next. See the [design](docs/design.md) and [how to host it](docs/hosting.md).
+**Status:** early development. Accounts, songs, votes, notes, recordings and sheet music work; the band's own name and look, and Italian, come next. See the [design](docs/design.md) and [how to host it](docs/hosting.md).
 
 ## Development
 
@@ -18,6 +18,8 @@ A self-hosted web portal for one band: propose songs, vote on them, and keep the
 
 - Python 3.12
 - [uv](https://docs.astral.sh/uv/) for package management
+- [ffmpeg](https://ffmpeg.org/) (including ffprobe) for the test suite and YouTube downloads
+- [Deno](https://deno.com/) 2.3 or later for live YouTube downloads only
 
 ### Setup
 

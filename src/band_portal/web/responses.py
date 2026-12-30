@@ -5,13 +5,14 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.responses import Response
 
-from band_portal import accounts, passwords, songs
+from band_portal import accounts, material, passwords, songs, youtube
 from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.errors import PortalError
@@ -31,6 +32,12 @@ NOTICES = {
     "moved": "Song moved.",
     "voted": "Vote saved. You can change it while the song is a proposal.",
     "note": "Note saved.",
+    "files": "Files added.",
+    "file": "File saved.",
+    "trash": f"File moved to the trash. It stays there for {material.TRASH_DAYS} days.",
+    "restored": "File restored.",
+    "link": "Link saved.",
+    "unlinked": "Link removed.",
 }
 
 
@@ -40,14 +47,36 @@ def format_day(seconds: int) -> str:
     return f"{day.day} {day:%b %Y}"
 
 
+def format_size(size: int) -> str:
+    """Write a file size like 45.2 MB, or 200 MB."""
+    if size < 1024**2:
+        return f"{max(1, round(size / 1024))} KB"
+    return f"{size / 1024**2:.1f}".removesuffix(".0") + " MB"
+
+
+def format_duration(seconds: float) -> str:
+    """Write the length of a recording like 3:05."""
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes}:{rest:02}"
+
+
+def attachment(name: str) -> str:
+    """Write the header that makes a browser save a file under a name."""
+    return f"attachment; filename*=UTF-8''{quote(name)}"
+
+
 templates = Jinja2Templates(PACKAGE / "templates")
 MODULES: dict[str, Any] = {  # for their limits and lists
     "accounts": accounts,
+    "material": material,
     "passwords": passwords,
     "songs": songs,
+    "youtube": youtube,
 }
 templates.env.globals.update(MODULES)
 templates.env.filters["day"] = format_day
+templates.env.filters["size"] = format_size
+templates.env.filters["duration"] = format_duration
 
 
 def member_page(
@@ -103,7 +132,7 @@ def error_response(
     headers: Mapping[str, str] | None = None,
 ) -> Response:
     """Explain an error as JSON to our script, or as a page to everyone else."""
-    if request.url.path.startswith("/passkeys/"):
+    if request.url.path.startswith(("/passkeys/", "/uploads/")):
         return JSONResponse({"error": message}, status, headers)
     return templates.TemplateResponse(
         request, "error.html", {"message": message}, status, headers

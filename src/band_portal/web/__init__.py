@@ -1,6 +1,7 @@
 """The web application: its parts, and the rules around every request."""
 
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncGenerator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -11,15 +12,16 @@ from starlette.responses import Response
 
 from band_portal.config import Config
 from band_portal.errors import PortalError
-from band_portal.web import account, login, members, songs
+from band_portal.jobs import Jobs
+from band_portal.web import account, login, material, members, songs
 from band_portal.web.dependencies import GoTo
 from band_portal.web.responses import PACKAGE, error_response, see
 
-MAX_BODY = 64 * 1024
+MAX_BODY = 64 * 1024  # of everything except uploaded files
 HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self';"
-        " font-src 'self'; connect-src 'self'; form-action 'self';"
+        " media-src 'self'; font-src 'self'; connect-src 'self'; form-action 'self';"
         " frame-ancestors 'none'; base-uri 'none'"
     ),
     "Cross-Origin-Opener-Policy": "same-origin",
@@ -31,7 +33,24 @@ HEADERS = {
 
 def create_app(config: Config) -> FastAPI:
     """Build the application. Its database must already be migrated."""
-    app = FastAPI(title="Band Portal", docs_url=None, redoc_url=None, openapi_url=None)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        app.state.jobs = jobs = Jobs(config)  # a thread can't start twice
+        jobs.start()
+        try:
+            yield
+        finally:
+            # Not awaited: when the server is cancelled, awaiting would be too.
+            jobs.stop()
+
+    app = FastAPI(
+        title="Band Portal",
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     app.state.config = config
     app.mount("/static", StaticFiles(directory=PACKAGE / "static"), "static")
 
@@ -42,8 +61,10 @@ def create_app(config: Config) -> FastAPI:
         """Apply the checks and headers every request needs."""
         response = refuse(request) or await call_next(request)
         response.headers.update(HEADERS)
-        if not request.url.path.startswith("/static/"):
-            response.headers["Cache-Control"] = "no-store"
+        # "no-cache" keeps a copy, but asks if it's still current. Otherwise pages
+        # could use old scripts after an update.
+        static = request.url.path.startswith("/static/")
+        response.headers["Cache-Control"] = "no-cache" if static else "no-store"
         if config.secure:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
@@ -59,7 +80,9 @@ def create_app(config: Config) -> FastAPI:
         length = request.headers.get("content-length", "")
         if not (length.isascii() and length.isdigit()):
             return error_response(request, "Content-Length is required.", 411)
-        if int(length[:12]) > MAX_BODY:
+        uploads = request.url.path.startswith("/uploads/")
+        limit = config.max_file if uploads else MAX_BODY
+        if len(length) > 12 or int(length) > limit:
             return error_response(request, "That's too large.", 413)
         return None
 
@@ -84,6 +107,6 @@ def create_app(config: Config) -> FastAPI:
         # The default reply repeats what was sent, which could be a password.
         return error_response(request, "Something was missing. Try again.", 400)
 
-    for group in (login, songs, account, members):
+    for group in (login, songs, material, account, members):
         app.include_router(group.router)
     return app

@@ -47,17 +47,26 @@ The login page may be reachable from the public internet, so login is designed f
 - Each Song has a Shared Note, and a Personal Note per Member. Notes keep their spaces and line breaks and use an equal-width font, so chords stay above their words unless a line is too long for the screen and wraps. If someone else saved the Shared Note, or the title and artist, first, the portal shows both versions instead of overwriting one.
 - Songs can't be deleted. Mistakes go to Archived.
 - Until Songs have pictures, each gets a cover drawn from its number.
-- The home screen starts with the Songs the Band is rehearsing, which become the Member's own parts to learn once there is material, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
+- The home screen starts with the Songs the Band is rehearsing and what there is for the Member's own Instruments, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
 
 ### Material
 
-- **Reference Track:** uploaded, or downloaded from a YouTube link. The link is saved at once and the download runs in the background. It retries while there is no connection. If the video is unavailable, it stops and shows the reason. An uploaded file always wins over a download. The host can turn downloads off.
-- **Stems:** WAV, FLAC, MP3, M4A or OGG, each with an Instrument and an optional label. The portal warns when a Stem's length differs from the others. Stems can be downloaded together as a ZIP.
+- **Reference Track:** uploaded, or downloaded from a YouTube link. The link is saved at once and the download runs in the background. It retries while there is no connection or YouTube has an outage, when a download gets stuck, or when the media server sends no data. If the video is unavailable, it stops and shows the reason, and any Member can try again or change the link. An uploaded file always wins over a download, and the link is then only kept. A link can also be given when adding a Song. The host can turn downloads off.
+- Downloads prefer audio alone, but can extract it from a video within the same file limit. Known damaged or incomplete sources and recordings materially shorter than the reported duration are rejected before replacing the current track. When the source duration is unknown, the portal accepts playable audio but can't check its full length.
+- **Stems:** WAV, FLAC, MP3, M4A or OGG, each with an Instrument and an optional label. The portal warns when a Stem's length differs from the others. Stems can be downloaded together as a ZIP. The instrument is guessed from the file's name and can be corrected.
 - **Sheets:** PDF, opened in the browser, or MusicXML, download only.
 - **Attachments:** any other file, download only.
 - A Song page shows material for the Member's own Instruments first.
-- Any Member can add files. Only the uploader or an Admin can replace or delete them. Deleted files stay in a trash for 30 days.
-- Files are limited to 200 MB each by default.
+- Any Member can add files, but only one Reference Track at a time. Only the uploader or an Admin can replace or delete them. Deleted and replaced files stay in the Song's trash for 30 days, and whoever may delete a file may restore it.
+- If two uploads compete for the same Reference Track, the first to finish wins. The portal checks for manual changes since the form opened, both before receiving the file and before saving it. Adding, replacing, deleting or restoring a track invalidates older forms, even if the Song ends up with no track again. An upload takes precedence over an automatic YouTube download that finishes meanwhile.
+- Replacing a Stem or Sheet also checks for changes to its Instrument or label at both points, so a replacement can't undo a correction made since the form opened.
+- Each part takes one Instrument, without commas. Use the label for details such as “left hand”. If an upload already succeeded but its reply was lost, retrying with different details asks the Member to edit the saved file instead.
+- A Song and its optional YouTube link are saved together. Changing or removing a link checks that it hasn't been replaced. If the recording was deleted or a different one restored, the page explains this and offers to download the saved video again rather than silently undoing the change.
+- Members can cancel an upload and retry without sending successful files again. Each selection has its own ID, so retrying after a lost reply doesn't create a second file. Selecting the same file again starts a new upload. The portal checks the Member's session and permissions again before saving. Oversized files don't prevent other files from being uploaded.
+- Restoring a downloaded recording invalidates older link forms and cancels any pending replacement. Changing or removing the link or uploading a track also stops a running download. Saving an unchanged, completed link while an upload is in use doesn't schedule another download. The original video is linked when it differs from the saved link. A missing file can't be restored from the trash, but a missing download can be fetched again from its saved link.
+- The downloader skips formats known to exceed the limit before choosing a recording. An unexpected job failure postpones that job rather than holding up other Songs, provided the database can record the retry.
+- Files are limited to 200 MB each by default, and refused before the disk is full.
+- The portal doesn't check that files are what their names say. It only opens audio and PDF in the browser, and everything else is a download.
 
 ### Band identity
 
@@ -67,10 +76,11 @@ The login page may be reachable from the public internet, so login is designed f
 
 ## Technology
 
-- Python 3.12, FastAPI, Jinja2 and htmx, with Tailwind built by its standalone CLI. No Node toolchain.
+- Python 3.12, FastAPI and Jinja2, with a little plain JavaScript and Tailwind built by its standalone CLI. No Node toolchain.
 - gettext translations.
 - Dates use one time zone for the whole Band, set by the host, so everyone sees the same day.
 - One container with SQLite. See [ADR 0001](adr/0001-single-container-with-sqlite.md).
+- Uploads are written straight to disk, and only once the Member is known to be signed in. One thread handles downloads, while another empties the trash and makes backups independently. yt-dlp runs as a separate process and only ever gets the id of a video, never the text of a link.
 - The database is backed up nightly and seven copies are kept. Hosts back up the uploaded files themselves.
 
 ## Later

@@ -78,7 +78,13 @@ def serve(host: str = "127.0.0.1", port: Port = 8000) -> None:
     # No access log: it would record one-time links.
     # Proxy headers are only believed from FORWARDED_ALLOW_IPS (127.0.0.1).
     uvicorn.run(
-        create_app(config), host=host, port=port, access_log=False, server_header=False
+        create_app(config),
+        host=host,
+        port=port,
+        access_log=False,
+        server_header=False,
+        # Don't let a long upload or a playing track hold up a shutdown.
+        timeout_graceful_shutdown=5,
     )
 
 

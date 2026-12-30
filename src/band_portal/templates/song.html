@@ -53,6 +53,67 @@
 {% if song.stage == "proposed" %}
 <section class="stack" aria-label="Votes">{{ parts.vote_form(song, votes) }}</section>
 {% endif %}
+{{ parts.instrument_list(instruments) }}
+{% macro file_list(files) %}
+<ul class="stack">
+  {% for file in files %}
+  {{ parts.file_row(file, me, file.id in odd_lengths, part if part and part.file_id == file.id else none) }}
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% if own %}
+<section class="card">
+  <h2>Your parts</h2>
+  {{ file_list(own) }}
+</section>
+{% endif %}
+<section class="card">
+  <h2>Reference track</h2>
+  {% if reference %}{{ file_list([reference]) }}{% elif not link %}<p class="text-muted">The recording the band learns from. Nobody has added one yet.</p>{% endif %}
+  {% if reference and reference.video and (not link or reference.video != link.video) %}
+  <a class="link" href="{{ youtube.video_url(reference.video) }}" target="_blank" rel="noopener noreferrer">Original recording on YouTube</a>
+  {% endif %}
+  {% if link %}
+  {% set uploaded = reference and not reference.video %}
+  {% set mismatch = reference and reference.video and reference.video != link.video %}
+  {% set missing = link.state == "done" and (not reference or missing_download) %}
+  <div class="flex flex-wrap items-center gap-x-5">
+    <p class="basis-full text-sm">
+      {% if mismatch %}The recording is from a different video.{% endif %}
+      {% if uploaded %}The uploaded recording is used instead of the link.
+      {% elif missing %}There is no recording for this link now.
+      {% elif link.state == "failed" %}The download failed. YouTube's reason: {{ link.message }}
+      {% elif link.state == "waiting" and not youtube_on %}Downloads are turned off on this server.
+      {% elif link.state == "waiting" %}{% if link.message %}{{ link.message }} Trying again later.{% else %}Downloading in the background. Come back in a few minutes.{% endif %}
+      {% endif %}
+    </p>
+    <a class="link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+    {% if link.can_change(me) %}
+    {% if youtube_on and not uploaded and (link.state == "failed" or missing or (mismatch and link.state == "done")) %}
+    <form method="post" action="/songs/{{ song.id }}/youtube">
+      <input type="hidden" name="link_id" value="{{ link.id }}">
+      <input type="hidden" name="link" value="{{ link.url }}">
+      <button class="link">{{ "Try again" if link.state == "failed" else "Download again" }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="/songs/{{ song.id }}/youtube/remove">
+      <input type="hidden" name="link_id" value="{{ link.id }}">
+      <button class="link">Remove link</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% for kind, title in (("stem", "Stems"), ("sheet", "Sheet music"), ("attachment", "Other files")) %}
+{% if others[kind] or (kind == "stem" and stem_count > 1) %}
+<section class="card">
+  <h2>{{ "Other " + title | lower if own and kind != "attachment" and others[kind] else title }}</h2>
+  {% if others[kind] %}{{ file_list(others[kind]) }}{% endif %}
+  {% if kind == "stem" and stem_count > 1 %}<a class="btn" href="/songs/{{ song.id }}/stems.zip">Download all {{ stem_count }} stems</a>{% endif %}
+</section>
+{% endif %}
+{% endfor %}
+<a class="btn btn-main" href="/songs/{{ song.id }}/add">Add files</a>
 <section class="card">
   <h2>Shared note</h2>
   {% if song.shared_note %}<p class="font-mono whitespace-pre-wrap wrap-break-word">{{ song.shared_note }}</p>{% endif %}
@@ -82,4 +143,23 @@
     <li>{{ song.added_by }} added it <span class="text-muted">{{ song.added_at | day }}</span></li>
   </ol>
 </section>
+{% if trash %}
+<section class="card">
+  <details>
+    <summary class="link">Trash ({{ trash | length }})</summary>
+    <ul class="stack">
+      {% for file in trash %}
+      <li class="flex items-center justify-between gap-3 rounded-xl bg-page p-3">
+        <div class="min-w-0">
+          <p class="font-semibold wrap-anywhere">{{ file.title }}</p>
+          <p class="hint wrap-anywhere">{% if file.name != file.title %}{{ file.name }} · {% endif %}{{ file.size | size }} · Added by {{ file.added_by }} on {{ file.added_at | day }} · #{{ file.id }}</p>
+          <p class="hint">Removed for good in {{ file.days_left }} {{ "day" if file.days_left == 1 else "days" }}</p>
+        </div>
+        {% if file.can_change(me) %}<form method="post" action="/files/{{ file.id }}/restore"><button class="btn">Restore<span class="sr-only"> {{ file.title }}</span></button></form>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+</section>
+{% endif %}
 {% endblock %}

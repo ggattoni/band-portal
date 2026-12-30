@@ -12,7 +12,9 @@ docker build -t band-portal .
 |---|---|
 | `BAND_PORTAL_URL` | The one address the portal answers on, such as `https://band.example.com`. It must use HTTPS and a hostname, except `http://localhost:8000` for trying it out. If it isn't set, the portal uses `http://localhost` with the port from `--port` (8000 by default). |
 | `TZ` | The band's time zone, such as `Europe/Rome`. Everyone sees dates in it. If it isn't set, or the name isn't a known zone, the container uses UTC. |
-| `/data` | Volume that holds the database. Use a local disk, not a network share. It must be writable by user 1000, or by the user you run the container as. |
+| `BAND_PORTAL_MAX_FILE_MB` | The largest file Members can upload or the portal downloads, in MB. The default is `200`. A proxy in front of the portal must allow uploads of this size too. |
+| `BAND_PORTAL_YOUTUBE` | Set it to `off` to stop downloading Reference Tracks from YouTube. Links are still kept. |
+| `/data` | Volume that holds the database, the files and the nightly backups. Use a local disk, not a network share. It must be writable by user 1000, or by the user you run the container as. |
 | `FORWARDED_ALLOW_IPS` | Address of the proxy in front of the portal. The default, `127.0.0.1`, fits a proxy inside the same container. |
 
 Choose the address before inviting anyone. Passkeys belong to it, so changing it means everyone adds theirs again.
@@ -31,6 +33,12 @@ docker logs band-portal
 
 Open the link from the log to create the first Admin, then add a passkey. The link works once, for 24 hours. Restart the container to get a new one.
 
+## YouTube downloads
+
+The portal looks for new links in the background and downloads one at a time with [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often, and an older yt-dlp then stops working. If downloads that used to work fail with a reason that makes no sense, update the portal and build the image again. Members can always upload a recording instead.
+
+You are responsible for having the right to download and share what the band uses.
+
 ## An Admin can't sign in
 
 This signs the account out everywhere, removes its passkeys and prints a one-time link to set a new password:
@@ -41,9 +49,13 @@ docker exec band-portal band_portal reset-login USERNAME
 
 ## What the portal stores
 
-Everything is in one SQLite database, `band-portal.db`, on the `/data` volume. While the portal runs there can also be files ending in `-wal` and `-shm` next to it. They belong to the database, so never delete them or copy the database without them.
+Everything is on the `/data` volume:
 
-**Lasting data** stays until someone changes or removes it: Members with their Instruments and roles, password hashes, passkeys with their names, and Songs with their moves, Votes and notes. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
+- `band-portal.db` is the SQLite database. While the portal runs there can also be files ending in `-wal` and `-shm` next to it. They belong to the database, so never delete them or copy the database without them.
+- `files/` holds the uploaded and downloaded files, unchanged but under random names. Their real names are in the database, so neither is useful without the other.
+- `backups/` holds nightly copies of the database.
+
+**Lasting data** stays until someone changes or removes it: Members with their Instruments and roles, password hashes, passkeys with their names, and Songs with their moves, Votes, notes, YouTube links and files. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
 
 **Temporary data** only matters for a while:
 
@@ -53,13 +65,20 @@ Everything is in one SQLite database, `band-portal.db`, on the `/data` volume. W
 | Invites, with the name of who they are for | 7 days |
 | Setup and reset links | 24 hours |
 | Unfinished passkey requests | 5 minutes |
+| Files in the trash | 30 days, then they are deleted for good |
 | Failed login counts, with the username tried and the visitor's address | Forgotten after 24 hours of inactivity |
 
-Expired entries no longer work, but may remain in the database until the next related activity, such as someone signing in or creating an invite. There is no cleanup job to set up.
+Expired entries no longer work, but may remain in the database until the next related activity, such as someone signing in or creating an invite. The portal empties the trash and removes unfinished uploads by itself. There is no cleanup job to set up.
+
+While saving a file, the portal creates a temporary `.pending` marker. After an interruption, it checks marked files against the database at startup, keeping saved files (including trash) and removing unfinished ones. It leaves unmarked files alone even if an older database doesn't list them. Upload retry IDs are kept with their file records until those records are removed.
+
+The portal refuses new files and postpones backups that would leave less than 500 MB of disk space, counting uploads, downloads and backups in progress, so that the database can still grow. A YouTube download needs twice the maximum file size while it runs. Leave room for one extra database copy: the oldest backup is removed only after the new one succeeds.
 
 ## Backing up
 
-The portal doesn't make backups yet. Make one regularly, and always before an upgrade. Stop the portal first, so that the copy is complete:
+Every night at 3:00, or as soon as it runs again, the portal copies its database to `/data/backups`, named after the night the copy was due, and keeps the latest seven copies. Before checking available space it removes unfinished `band-portal-YYYY-MM-DD.part` backups and their SQLite sidecar files, even from previous nights. The copies help when something in the database goes wrong, but they don't contain the uploaded files and are on the same disk.
+
+So also back up the whole volume regularly, and always before an upgrade. Stop the portal first, so that the copy is complete:
 
 ```bash
 docker stop band-portal
@@ -73,13 +92,13 @@ docker run --rm -v band-portal:/data --entrypoint tar band-portal -C /data -cf -
 docker start band-portal
 ```
 
-Keep the backup private and on another disk. It holds usernames, visitors' addresses, all notes, and hashes of passwords, links and sign-ins. Note your settings too, such as `BAND_PORTAL_URL`, because they aren't in the backup.
+Keep the backup private and on another disk. It holds the band's files, usernames, visitors' addresses, all notes, and hashes of passwords, links and sign-ins. Note your settings too, such as `BAND_PORTAL_URL`, because they aren't in the backup.
 
 ## Restoring
 
 A restore takes the whole portal back to the moment of the backup, including who can sign in:
 
-- Anything added since is gone, including new Members and passkeys.
+- Anything added since is gone, including new Members, passkeys and files.
 - Old passwords and removed passkeys work again.
 - Members blocked or removed as Admin since then have their access back.
 - Sign-ins that were ended and links that were used or cancelled work again, if they haven't expired.
@@ -94,7 +113,13 @@ docker stop band-portal
 docker run --rm -i -v band-portal-restored:/data --entrypoint tar band-portal -C /data -xf - < band-portal.tar
 ```
 
-Sign everyone out and cancel all links, so none of the old ones work again:
+To go back to one of the nightly copies instead, use the current files with the older database. Files added since that night stay on the disk, but the portal no longer lists them, and files that were deleted for good since then are listed but missing. With the portal stopped, copy the files and the nightly copy, with its real date, to a new volume:
+
+```bash
+docker run --rm -v band-portal:/from:ro -v band-portal-restored:/data --entrypoint sh band-portal -c "if [ -d /from/files ]; then cp -a /from/files /data/; fi && cp -a /from/backups /data/ && cp /from/backups/band-portal-2027-01-31.db /data/band-portal.db"
+```
+
+In both cases, sign everyone out and cancel all links, so none of the old ones work again:
 
 ```bash
 docker run --rm -v band-portal-restored:/data --entrypoint python band-portal -c "import sqlite3; db = sqlite3.connect('/data/band-portal.db'); db.executescript('DELETE FROM sessions; DELETE FROM links;')"
