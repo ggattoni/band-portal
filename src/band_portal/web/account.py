@@ -7,7 +7,7 @@ from fastapi import APIRouter, Body, Depends, Form, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from band_portal import accounts, passkeys
+from band_portal import accounts, i18n, passkeys
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
 from band_portal.web.dependencies import (
@@ -60,6 +60,7 @@ def account_page(
         "rename": rename,
         "passkeys": passkeys.list_passkeys(db, session.id),
         "max_passkeys": passkeys.MAX_PASSKEYS,
+        "languages": i18n.LANGUAGES,
     }
     return member_page(request, db, session, "account.html", context, error)
 
@@ -92,6 +93,17 @@ def instruments(
             request, db, session, error, instruments=InstrumentsForm(chosen, other)
         )
     return see("/account?done=instruments")
+
+
+@router.post("/account/language")
+def language(
+    request: Request, db: Db, session: Session, language: Annotated[str, Form()]
+) -> Response:
+    try:
+        accounts.set_language(db, session.id, language)
+    except PortalError as error:
+        return account_page(request, db, session, error)
+    return see("/account?done=language")
 
 
 @router.post("/account/password")

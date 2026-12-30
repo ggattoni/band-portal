@@ -15,6 +15,7 @@ from starlette.responses import Response
 from band_portal import material, songs, youtube
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
+from band_portal.i18n import gettext as _
 from band_portal.material import Kind, NewFile
 from band_portal.web.dependencies import Db, RowId, Session, Settings, Wake, sent
 from band_portal.web.responses import attachment, member_page, see
@@ -45,7 +46,9 @@ def add_page(
     song = songs.find(db, song_id)
     old = material.find(db, replaces, song_id=song_id) if replaces else None
     if old and not old.can_change(session):
-        raise PortalError("Only who added this file or an admin can replace it.", 403)
+        raise PortalError(
+            _("Only who added this file or an admin can replace it."), 403
+        )
     context = {
         "song": song,
         "old": old,
@@ -55,6 +58,7 @@ def add_page(
         "link": youtube.find(db, song_id),
         "refused": refused,
         "instruments": material.instruments(db),
+        "words": material.instrument_words(db),
         "max_file": request.app.state.config.max_file,
         "youtube_on": request.app.state.config.youtube,
     }
@@ -99,7 +103,7 @@ async def upload(
     """
     size = int(request.headers["content-length"])  # checked for every request
     if not size:
-        raise PortalError("This file is empty.")
+        raise PortalError(_("This file is empty."))
     new = NewFile(name, kind, instrument, label, replaces, version, upload_id)
     checked = await run_in_threadpool(material.check, db, session, song_id, new, size)
     if isinstance(checked, int):
@@ -115,18 +119,20 @@ async def upload(
                 material.add, db, session, song_id, checked, part
             )
     except ClientDisconnect as error:
-        raise PortalError("The upload was interrupted.") from error
+        raise PortalError(_("The upload was interrupted.")) from error
     return JSONResponse({"id": str(file_id)})
 
 
 @router.get("/files/{file_id}")
 def open_file(
-    db: Db, config: Settings, _: Session, file_id: RowId, download: bool = False
+    db: Db, config: Settings, _session: Session, file_id: RowId, download: bool = False
 ) -> Response:
     file = material.find(db, file_id)
     path = config.files / file.stored
     if not path.is_file():
-        raise PortalError("This file is missing on the server. Tell your admin.", 404)
+        raise PortalError(
+            _("This file is missing on the server. Tell your admin."), 404
+        )
     inline = file.media_type and not download
     return FileResponse(
         path,
@@ -137,13 +143,15 @@ def open_file(
 
 
 @router.get("/songs/{song_id}/stems.zip")
-def download_stems(db: Db, config: Settings, _: Session, song_id: RowId) -> Response:
+def download_stems(
+    db: Db, config: Settings, _session: Session, song_id: RowId
+) -> Response:
     song = songs.find(db, song_id)
     stems = [file for file in material.list_files(db, song_id) if file.kind == "stem"]
     if not stems:
-        raise PortalError("This song has no stems yet.", 404)
+        raise PortalError(_("This song has no stems yet."), 404)
     if any(not (config.files / file.stored).is_file() for file in stems):
-        raise PortalError("A stem is missing on the server. Tell your admin.", 404)
+        raise PortalError(_("A stem is missing on the server. Tell your admin."), 404)
     return StreamingResponse(
         material.zip_stems(stems, config.files),
         media_type="application/zip",

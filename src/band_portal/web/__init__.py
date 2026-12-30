@@ -1,19 +1,25 @@
 """The web application: its parts, and the rules around every request."""
 
-from collections.abc import AsyncGenerator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator, Awaitable, Callable, Mapping
+from contextlib import asynccontextmanager, closing
 
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.responses import Response
 
+from band_portal import accounts, i18n
+from band_portal.band import MAX_LOGO
 from band_portal.config import Config
+from band_portal.db import connect
 from band_portal.errors import PortalError
+from band_portal.i18n import N_
+from band_portal.i18n import gettext as _
 from band_portal.jobs import Jobs
-from band_portal.web import account, login, material, members, songs
+from band_portal.web import account, band, login, material, members, songs
 from band_portal.web.dependencies import GoTo
 from band_portal.web.responses import PACKAGE, error_response, see
 
@@ -59,54 +65,81 @@ def create_app(config: Config) -> FastAPI:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         """Apply the checks and headers every request needs."""
-        response = refuse(request) or await call_next(request)
+        i18n.start_request(request.headers.get("accept-language", ""))
+        if problem := refusal(request):
+            response = await run_in_threadpool(early_error, request, *problem)
+        else:
+            response = await call_next(request)
         response.headers.update(HEADERS)
         # "no-cache" keeps a copy, but asks if it's still current. Otherwise pages
         # could use old scripts after an update.
         static = request.url.path.startswith("/static/")
-        response.headers["Cache-Control"] = "no-cache" if static else "no-store"
+        response.headers.setdefault(
+            "Cache-Control", "no-cache" if static else "no-store"
+        )
         if config.secure:
             response.headers["Strict-Transport-Security"] = "max-age=31536000"
         return response
 
-    def refuse(request: Request) -> Response | None:
+    def early_error(
+        request: Request,
+        message: str,
+        status: int,
+        headers: Mapping[str, str] | None = None,
+    ) -> Response:
+        if status == 421:
+            return PlainTextResponse(_(message).format(origin=config.origin), status)
+        # These requests can fail before the signed-in dependency runs.
+        path = request.url.path
+        public = path == "/login" or path.startswith(("/link/", "/passkeys/login"))
+        if not public and (token := request.cookies.get(config.cookie)):
+            with closing(connect(config.database)) as db:
+                if session := accounts.find_session(db, token):
+                    i18n.use(session.language)
+        return error_response(request, _(message), status, headers)
+
+    def refusal(request: Request) -> tuple[str, int] | None:
         if request.headers.get("host", "").lower() != config.host:
-            return PlainTextResponse(f"Open the portal at {config.origin}", 421)
+            return N_("Open the portal at {origin}"), 421
         if request.method in ("GET", "HEAD"):
             return None
         # Browsers always say which site a form or script came from.
         if request.headers.get("origin") != config.origin:
-            return error_response(request, "This request came from another site.", 403)
+            return N_("This request came from another site."), 403
         length = request.headers.get("content-length", "")
         if not (length.isascii() and length.isdigit()):
-            return error_response(request, "Content-Length is required.", 411)
-        uploads = request.url.path.startswith("/uploads/")
-        limit = config.max_file if uploads else MAX_BODY
+            return N_("Content-Length is required."), 411
+        limit = MAX_BODY
+        if request.url.path == "/uploads/logo":
+            limit = MAX_LOGO
+        elif request.url.path.startswith("/uploads/"):
+            limit = config.max_file
         if len(length) > 12 or int(length) > limit:
-            return error_response(request, "That's too large.", 413)
+            return N_("That's too large."), 413
         return None
 
     @app.exception_handler(GoTo)
-    async def go_to(_: Request, error: GoTo) -> Response:
+    async def go_to(_request: Request, error: GoTo) -> Response:
         return see(error.path)
 
     @app.exception_handler(PortalError)
-    async def refused(request: Request, error: PortalError) -> Response:
+    def refused(request: Request, error: PortalError) -> Response:
         return error_response(request, error.message, error.status)
 
     @app.exception_handler(HTTPException)
-    async def http_error(request: Request, error: HTTPException) -> Response:
+    def http_error(request: Request, error: HTTPException) -> Response:
         missing = error.status_code == 404
-        message = "This page doesn't exist." if missing else "That didn't work."
-        return error_response(request, message, error.status_code, error.headers)
+        message = N_("This page doesn't exist.") if missing else N_("That didn't work.")
+        return early_error(request, message, error.status_code, error.headers)
 
     @app.exception_handler(RequestValidationError)
-    async def invalid(request: Request, error: RequestValidationError) -> Response:
+    def invalid(request: Request, error: RequestValidationError) -> Response:
         if any(problem["loc"][0] == "path" for problem in error.errors()):
-            return error_response(request, "This page doesn't exist.", 404)
+            return early_error(request, N_("This page doesn't exist."), 404)
         # The default reply repeats what was sent, which could be a password.
-        return error_response(request, "Something was missing. Try again.", 400)
+        return early_error(request, N_("Something was missing. Try again."), 400)
 
-    for group in (login, songs, material, account, members):
+    # The band's /uploads/logo comes before the songs' /uploads/{song_id}.
+    for group in (login, band, songs, material, account, members):
         app.include_router(group.router)
     return app

@@ -142,6 +142,50 @@ MIGRATIONS = [
     """,
     "ALTER TABLE songs ADD COLUMN reference_restores INTEGER NOT NULL DEFAULT 0;",
     "ALTER TABLE songs RENAME COLUMN reference_restores TO reference_version;",
+    """
+    CREATE TABLE band (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        name TEXT NOT NULL,
+        accent TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 0,
+        logo TEXT,  -- digest of the picture
+        picture BLOB,
+        CHECK ((logo IS NULL) = (picture IS NULL))
+    ) STRICT;
+    INSERT INTO band (id, name, accent) VALUES (1, 'Band Portal', '#93cfff');
+    ALTER TABLE members ADD COLUMN language TEXT;  -- NULL follows the browser
+    """,
+    """
+    -- Freeze the spellings at upgrade time, independent of future translations.
+    CREATE TEMP TABLE spellings (english TEXT, italian TEXT);
+    INSERT INTO spellings VALUES
+        ('Vocals', 'Voce'), ('Guitar', 'Chitarra'),
+        ('Acoustic guitar', 'Chitarra acustica'), ('Bass', 'Basso'),
+        ('Drums', 'Batteria'), ('Percussion', 'Percussioni'),
+        ('Keyboards', 'Tastiere'), ('Violin', 'Violino'),
+        ('Saxophone', 'Sassofono'), ('Trumpet', 'Tromba'), ('Trombone', 'Trombone');
+    -- A member may have listed both spellings of the same instrument.
+    UPDATE OR REPLACE member_instruments SET instrument = english FROM spellings
+        WHERE instrument COLLATE NOCASE IN (english, italian);
+    UPDATE files SET instrument = english FROM spellings
+        WHERE instrument COLLATE NOCASE IN (english, italian);
+    DROP TABLE spellings;
+    """,
+    """
+    ALTER TABLE youtube ADD COLUMN external_message INTEGER NOT NULL DEFAULT 0
+        CHECK (external_message IN (0, 1));
+    -- Old failures have no source marker. Recognize only our former messages.
+    UPDATE youtube SET external_message = 1
+        WHERE state = 'failed' AND message NOT IN (
+            'The server couldn''t save the recording.',
+            'The downloaded recording is empty.',
+            'The downloaded recording couldn''t be read.',
+            'The downloaded recording is incomplete.',
+            'The download failed.',
+            'It''s live, still being processed, or larger than this server allows.'
+        ) AND message NOT GLOB
+            'It''s live, still being processed, or larger than [0-9]* MB.';
+    """,
 ]
 
 

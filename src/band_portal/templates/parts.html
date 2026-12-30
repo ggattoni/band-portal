@@ -3,22 +3,38 @@
 {% elif notice %}<p class="rounded-xl bg-card p-4" role="status">{{ notice }}</p>{% endif %}
 {% endmacro %}
 
+{% macro identity(band) %}
+<div class="flex items-center gap-3">
+  {% if band.logo %}<img class="max-h-14 max-w-32" src="/logo/{{ band.logo }}.png" alt="">{% endif %}
+  <p class="min-w-0 text-lg font-bold wrap-anywhere">{{ band.name }}</p>
+</div>
+{% endmacro %}
+
+{% macro band_name_field(value, field="band_name") %}
+<label class="field">{{ _("Name of the band") }}
+  <input name="{{ field }}" value="{{ value }}" maxlength="{{ bands.MAX_NAME }}" autocomplete="off" required>
+</label>
+{% endmacro %}
+
+{# Who added a file, or where it came from. #}
+{% macro origin(file) %}{% if file.video %}{% trans day=file.added_at | day %}From YouTube, {{ day }}{% endtrans %}{% else %}{% trans name=file.added_by, day=file.added_at | day %}Added by {{ name }}, {{ day }}{% endtrans %}{% endif %}{% endmacro %}
+
 {% macro username_field(value="", autocomplete="username") %}
-<label class="field">Username
+<label class="field">{{ _("Username") }}
   <input name="username" value="{{ value }}" autocomplete="{{ autocomplete }}" autocapitalize="none" spellcheck="false" maxlength="{{ accounts.MAX_USERNAME }}" required>
 </label>
 {% endmacro %}
 
-{% macro new_password(label="Password") %}
+{% macro new_password(label=_("Password")) %}
 <label class="field">{{ label }}
   <input name="password" type="password" autocomplete="new-password" minlength="{{ passwords.MIN_LENGTH }}" maxlength="{{ passwords.MAX_LENGTH }}" aria-describedby="password-help" required>
 </label>
-<p id="password-help" class="hint">At least {{ passwords.MIN_LENGTH }} characters. A few unrelated words work well.</p>
+<p id="password-help" class="hint">{% trans limit=passwords.MIN_LENGTH %}At least {{ limit }} characters. A few unrelated words work well.{% endtrans %}</p>
 {% endmacro %}
 
-{% macro confirm(next, to) %}
-<p class="text-muted">To {{ to }}, first confirm it's you.</p>
-<a class="btn" href="/login?next={{ next | urlencode }}">Confirm it's you</a>
+{% macro confirm(next, why) %}
+<p class="text-muted">{{ why }}</p>
+<a class="btn" href="/login?next={{ next | urlencode }}">{{ _("Confirm it's you") }}</a>
 {% endmacro %}
 
 {# A cover drawn from the song's number, until songs have pictures. #}
@@ -32,53 +48,53 @@
 {% endmacro %}
 
 {% macro vote_form(song, votes, from_home=False) %}
-<p class="text-sm">{{ votes.count.yes }} yes, {{ votes.count.maybe }} maybe, {{ votes.count.no }} no.
-  {%- set names = ([] if votes.mine else ["you"]) + votes.waiting_for %}
-  {% if names %}Waiting for {{ names | join(", ") }}.{% else %}Everyone has voted.{% endif %}</p>
-<form class="grid grid-cols-3 gap-2" method="post" action="/songs/{{ song.id }}/vote" aria-label="Your vote on {{ song.title }}">
+<p class="text-sm">{% trans yes=votes.count.yes, maybe=votes.count.maybe, no=votes.count.no %}{{ yes }} yes, {{ maybe }} maybe, {{ no }} no.{% endtrans %}
+  {%- set names = ([] if votes.mine else [_("you")]) + votes.waiting_for %}
+  {% if names %}{% trans names=names | join(", ") %}Waiting for {{ names }}.{% endtrans %}{% else %}{{ _("Everyone has voted.") }}{% endif %}</p>
+<form class="grid grid-cols-3 gap-2" method="post" action="/songs/{{ song.id }}/vote" aria-label="{{ _("Your vote on %(title)s", title=song.title) }}">
   {% if from_home %}<input type="hidden" name="from_home" value="true">{% endif %}
   {% for choice in songs.CHOICES %}
-  <button class="btn {% if votes.mine == choice %}btn-main{% endif %}" name="choice" value="{{ choice }}" aria-pressed="{{ "true" if votes.mine == choice else "false" }}">{{ choice | capitalize }}</button>
+  <button class="btn {% if votes.mine == choice %}btn-main{% endif %}" name="choice" value="{{ choice }}" aria-pressed="{{ "true" if votes.mine == choice else "false" }}">{{ choice | label }}</button>
   {% endfor %}
 </form>
 {% endmacro %}
 
 {% macro song_fields(title, artist) %}
-<label class="field">Title
+<label class="field">{{ _("Title") }}
   <input name="title" value="{{ title }}" maxlength="{{ songs.MAX_TITLE }}" autocomplete="off" required>
 </label>
-<label class="field">Artist (optional)
+<label class="field">{{ _("Artist (optional)") }}
   <input name="artist" value="{{ artist }}" maxlength="{{ songs.MAX_ARTIST }}" autocomplete="off">
 </label>
 {% endmacro %}
 
 {% macro similar_songs(similar) %}
 <section class="card outline-2 outline-accent" role="alert">
-  <h2>Is it already here?</h2>
-  <p class="text-muted">The band has {% if similar | length == 1 %}a song{% else %}songs{% endif %} with this title. Nothing was saved yet.</p>
+  <h2>{{ _("Is it already here?") }}</h2>
+  <p class="text-muted">{% trans count=similar | length %}The band has a song with this title. Nothing was saved yet.{% pluralize %}The band has songs with this title. Nothing was saved yet.{% endtrans %}</p>
   {% for song in similar %}
   <a class="flex items-center gap-3" href="/songs/{{ song.id }}">
     {{ cover(song, "size-14 rounded-lg") }}
-    <span class="min-w-0 wrap-break-word"><span class="block font-bold">{{ song.title }}</span><span class="hint">{% if song.artist %}{{ song.artist }}, {% endif %}{{ song.stage | capitalize }}</span></span>
+    <span class="min-w-0 wrap-break-word"><span class="block font-bold">{{ song.title }}</span><span class="hint">{% if song.artist %}{{ song.artist }}, {% endif %}{{ song.stage | label }}</span></span>
   </a>
   {% endfor %}
 </section>
 {% endmacro %}
 
 {% macro instrument_list(instruments) %}
-<datalist id="instruments">{% for name in instruments %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+<datalist id="instruments">{% for name in instruments %}<option value="{{ name | instrument }}"></option>{% endfor %}</datalist>
 {% endmacro %}
 
 {% macro part_fields(instrument, label, kind="stem") %}
-<label class="field"><span>Instrument<span data-optional {% if kind != "sheet" %}hidden{% endif %}> (empty for a full score)</span></span>
-  <input name="instrument" value="{{ instrument }}" list="instruments" maxlength="{{ accounts.MAX_INSTRUMENT }}" autocomplete="off" {% if kind == "stem" %}required{% endif %}>
+<label class="field"><span>{{ _("Instrument") }}<span data-optional {% if kind != "sheet" %}hidden{% endif %}> {{ _("(empty for a full score)") }}</span></span>
+  <input name="instrument" value="{{ instrument | instrument }}" list="instruments" maxlength="{{ accounts.MAX_INSTRUMENT }}" autocomplete="off" {% if kind == "stem" %}required{% endif %}>
 </label>
-<label class="field">Label (optional)
-  <input name="label" value="{{ label }}" maxlength="{{ material.MAX_LABEL }}" autocomplete="off" placeholder="Such as solo or second voice">
+<label class="field">{{ _("Label (optional)") }}
+  <input name="label" value="{{ label }}" maxlength="{{ material.MAX_LABEL }}" autocomplete="off" placeholder="{{ _("Such as solo or second voice") }}">
 </label>
 {% endmacro %}
 
-{% macro link_field(value, label="Link") %}
+{% macro link_field(value, label=_("Link")) %}
 <label class="field">{{ label }}
   <input name="link" value="{{ value }}" type="text" inputmode="url" maxlength="{{ youtube.MAX_LINK }}" autocomplete="off" autocapitalize="none" spellcheck="false">
 </label>
@@ -90,28 +106,28 @@
   <div>
     <p class="font-semibold wrap-anywhere">{{ file.title }}</p>
     {% if file.name != file.title %}<p class="hint wrap-anywhere">{{ file.name }}</p>{% endif %}
-    <p class="hint wrap-anywhere">{{ file.extension[1:] | upper or "File" }}, {% if file.seconds %}{{ file.seconds | duration }}, {% endif %}{{ file.size | size }}. {% if file.video %}From YouTube{% else %}Added by {{ file.added_by }}{% endif %}, {{ file.added_at | day }}</p>
-    {% if odd %}<p class="text-sm text-accent">Its length differs from the other stems, so they may not line up.</p>{% endif %}
+    <p class="hint wrap-anywhere">{{ file.extension[1:] | upper or _("File") }}, {% if file.seconds %}{{ file.seconds | duration }}, {% endif %}{{ file.size | size }}. {{ origin(file) }}</p>
+    {% if odd %}<p class="text-sm text-accent">{{ _("Its length differs from the other stems, so they may not line up.") }}</p>{% endif %}
   </div>
   {% if file.media_type and file.kind != "sheet" %}
   <audio class="w-full" controls preload="none" src="/files/{{ file.id }}" aria-label="{{ file.title }}"></audio>
   {% endif %}
   <div class="flex flex-wrap items-center gap-x-5">
-    {% if file.media_type and file.kind == "sheet" %}<a class="link" href="/files/{{ file.id }}" target="_blank" rel="noopener">Open<span class="sr-only"> {{ file.title }}</span></a>{% endif %}
-    <a class="link" href="/files/{{ file.id }}?download=true">Download<span class="sr-only"> {{ file.title }}</span></a>
+    {% if file.media_type and file.kind == "sheet" %}<a class="link" href="/files/{{ file.id }}" target="_blank" rel="noopener">{{ _("Open") }}<span class="sr-only"> {{ file.title }}</span></a>{% endif %}
+    <a class="link" href="/files/{{ file.id }}?download=true">{{ _("Download") }}<span class="sr-only"> {{ file.title }}</span></a>
     {% if file.can_change(me) %}
     <details class="open:basis-full" {% if refused %}open{% endif %}>
-      <summary class="link">Change<span class="sr-only"> {{ file.title }}</span></summary>
+      <summary class="link">{{ _("Change") }}<span class="sr-only"> {{ file.title }}</span></summary>
       <div class="stack">
         {% if file.kind in ("stem", "sheet") %}
         <form class="stack" method="post" action="/files/{{ file.id }}/edit">
           {{ part_fields(refused.instrument if refused else file.instrument, refused.label if refused else file.label, file.kind) }}
           <input type="hidden" name="version" value="{{ refused.version if refused else file.version }}">
-          <button class="btn">Save</button>
+          <button class="btn">{{ _("Save") }}</button>
         </form>
         {% endif %}
-        <a class="btn" href="/songs/{{ file.song_id }}/add?replaces={{ file.id }}">Replace with another file</a>
-        <form method="post" action="/files/{{ file.id }}/delete"><button class="btn w-full">Move to trash</button></form>
+        <a class="btn" href="/songs/{{ file.song_id }}/add?replaces={{ file.id }}">{{ _("Replace with another file") }}</a>
+        <form method="post" action="/files/{{ file.id }}/delete"><button class="btn w-full">{{ _("Move to trash") }}</button></form>
       </div>
     </details>
     {% endif %}

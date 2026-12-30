@@ -14,3 +14,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Songs with stages, votes and notes
 - Reference tracks, stems, sheets and attachments, with YouTube downloads and a trash
 - Nightly backups of the database
+- The band's own name, logo and accent color
+- English and Italian, chosen by each member

@@ -1,23 +1,24 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% block title %}Home{% endblock %}
+{% block title %}{{ _("Home") }}{% endblock %}
 {% block main %}
-<p class="text-sm text-muted">{% if plays %}You play {{ plays | join(", ") }}{% else %}<a class="link" href="/account#instruments">Choose what you play</a>{% endif %}</p>
+{{ parts.identity(band) }}
+<p class="text-sm text-muted">{% if plays %}{% trans instruments=plays | map("instrument") | join(", ") %}You play {{ instruments }}{% endtrans %}{% else %}<a class="link" href="/account#instruments">{{ _("Choose what you play") }}</a>{% endif %}</p>
 {{ parts.alert(error, notice) }}
 <section class="stack">
-  <h1 class="text-3xl font-bold">Songs to learn</h1>
+  <h1 class="text-3xl font-bold">{{ _("Songs to learn") }}</h1>
   {% for song, own in to_learn %}
   <a class="flex items-center gap-3.5 rounded-2xl bg-card p-3" href="/songs/{{ song.id }}">
     {{ parts.cover(song, "size-18 rounded-lg") }}
     <span class="min-w-0 wrap-break-word"><span class="block text-lg font-bold">{{ song.title }}</span>{% if song.artist %}<span class="hint block">{{ song.artist }}</span>{% endif %}
-      {%- if own %}<span class="block text-sm text-accent">{% for file in own %}{{ file.title }} {{ file.kind }}{{ ", " if not loop.last }}{% endfor %}</span>{% elif plays %}<span class="hint block">Nothing for {{ plays | join(" or ") }} yet</span>{% endif %}</span>
+      {%- if own %}<span class="block text-sm text-accent">{% for file in own %}{% trans title=file.title, kind=file.kind | label %}{{ title }} {{ kind }}{% endtrans %}{{ ", " if not loop.last }}{% endfor %}</span>{% elif plays %}<span class="hint block">{% trans instruments=plays | map("instrument") | list | choices %}Nothing for {{ instruments }} yet{% endtrans %}</span>{% endif %}</span>
   </a>
   {% else %}
-  <p class="text-muted">Nothing right now. Songs the band is rehearsing show up here.</p>
+  <p class="text-muted">{{ _("Nothing right now. Songs the band is rehearsing show up here.") }}</p>
   {% endfor %}
 </section>
 <section class="stack">
-  <h2 class="text-xl font-bold">{% if not proposals %}No votes waiting{% elif proposals | length == 1 %}1 song needs your vote{% else %}{{ proposals | length }} songs need your vote{% endif %}</h2>
+  <h2 class="text-xl font-bold">{% if not proposals %}{{ _("No votes waiting") }}{% else %}{% trans count=proposals | length %}{{ count }} song needs your vote{% pluralize %}{{ count }} songs need your vote{% endtrans %}{% endif %}</h2>
   {% if proposals %}
   <div class="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2">
     {% for song, votes in proposals %}
@@ -31,16 +32,16 @@
     {% endfor %}
   </div>
   {% else %}
-  <p class="text-muted">You have voted on every proposal.</p>
-  <a class="btn" href="/songs/new">Propose a song</a>
+  <p class="text-muted">{{ _("You have voted on every proposal.") }}</p>
+  <a class="btn" href="/songs/new">{{ _("Propose a song") }}</a>
   {% endif %}
 </section>
 {% if recent %}
 <section class="stack">
-  <h2 class="text-xl font-bold">Recently added</h2>
+  <h2 class="text-xl font-bold">{{ _("Recently added") }}</h2>
   <ul class="stack">
     {% for file in recent %}
-    <li><a class="block rounded-2xl bg-card p-3 wrap-anywhere" href="/songs/{{ file.song_id }}"><span class="block font-semibold">{{ file.title }}{% if file.kind in ("stem", "sheet") %} {{ file.kind }}{% endif %}</span><span class="hint">{{ file.song_title }}. {% if file.video %}From YouTube{% else %}Added by {{ file.added_by }}{% endif %}, {{ file.added_at | day }}</span></a></li>
+    <li><a class="block rounded-2xl bg-card p-3 wrap-anywhere" href="/songs/{{ file.song_id }}"><span class="block font-semibold">{% if file.kind in ("stem", "sheet") %}{% trans title=file.title, kind=file.kind | label %}{{ title }} {{ kind }}{% endtrans %}{% else %}{{ file.title }}{% endif %}</span><span class="hint">{{ file.song_title }}. {{ parts.origin(file) }}</span></a></li>
     {% endfor %}
   </ul>
 </section>

@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% set verb = "Add" if me.can_manage else "Propose" %}
-{% block title %}{{ verb }} a song{% endblock %}
+{% set heading = _("Add a song") if me.can_manage else _("Propose a song") %}
+{% block title %}{{ heading }}{% endblock %}
 {% block main %}
-<h1 class="text-3xl font-bold">{{ verb }} a song</h1>
+<h1 class="text-3xl font-bold">{{ heading }}</h1>
 {% if similar %}{{ parts.similar_songs(similar) }}{% else %}{{ parts.alert(error) }}{% endif %}
 <form class="card" method="post" action="/songs/new">
   {{ parts.song_fields(form.title, form.artist) }}
-  {{ parts.link_field(form.link, "YouTube link (optional)") }}
+  {{ parts.link_field(form.link, _("YouTube link (optional)")) }}
   {% if me.can_manage %}
-  <label class="field">Stage
+  <label class="field">{{ _("Stage") }}
     <select name="stage">
-      {% for name in songs.STAGES %}<option value="{{ name }}" {% if name == form.stage %}selected{% endif %}>{{ name | capitalize }}</option>{% endfor %}
+      {% for name in songs.STAGES %}<option value="{{ name }}" {% if name == form.stage %}selected{% endif %}>{{ name | label }}</option>{% endfor %}
     </select>
   </label>
   {% else %}
-  <p class="hint">Everyone can vote on it. Your own vote starts as yes.</p>
+  <p class="hint">{{ _("Everyone can vote on it. Your own vote starts as yes.") }}</p>
   {% endif %}
   {% if similar %}<input type="hidden" name="warned" value="{{ form.title }}">{% endif %}
-  <button class="btn btn-main">{{ verb }} {% if similar %}it anyway{% else %}song{% endif %}</button>
+  <button class="btn btn-main">{% if similar %}{{ _("Add it anyway") if me.can_manage else _("Propose it anyway") }}{% else %}{{ _("Add song") if me.can_manage else _("Propose song") }}{% endif %}</button>
 </form>
 {% endblock %}

@@ -59,6 +59,8 @@ def test_everything_except_signing_in_needs_an_account(app, browser) -> None:
         "/link/{token}",
         "/passkeys/login",
         "/passkeys/login/options",
+        "/logo/{logo}.png",  # on the sign-in page
+        "/accent/{color}.css",
     }
     routes = list_routes(app)
     assert public < {path for _, path in routes}
@@ -69,8 +71,9 @@ def test_everything_except_signing_in_needs_an_account(app, browser) -> None:
 
 
 def test_members_cannot_do_what_admins_do(app, member) -> None:
-    admin_routes = [r for r in list_routes(app) if r[1].startswith("/members")]
-    assert len(admin_routes) == 6
+    pages = ("/members", "/band", "/uploads/logo")
+    admin_routes = [r for r in list_routes(app) if r[1].startswith(pages)]
+    assert len(admin_routes) == 10
     for method, path in admin_routes:
         path = re.sub(r"{\w+}", "1", path)
         assert member.request(method, path, data={"value": 1}).status_code == 403
@@ -318,6 +321,7 @@ def test_a_late_form_says_nothing_was_changed(browser, member, db) -> None:
 def test_sign_in_only_returns_to_our_pages(browser, member) -> None:
     for path, expected in {
         "/members": "/members",
+        "/band": "/band",
         "https://evil.test": "/",
         "//evil.test": "/",
     }.items():
@@ -342,6 +346,13 @@ def test_admin_password_alone_stops_working(browser, admin, db) -> None:
     old.cookies.set("__Host-session", token, domain="band.test")
     assert old.is_signed_in()
     assert old.get("/members").headers["location"] == "/login?next=/members"
+    for reply in (
+        old.get("/band"),
+        old.post("/band/logo/remove?expected="),
+        old.post("/uploads/logo?expected=", content=b"picture"),
+    ):
+        assert reply.headers["location"] == "/login?next=/band"
+    assert 'data-next="/band"' in old.get("/login?next=/band").text
     assert old.post("/passkeys/add/options").status_code == 303
     assert admin.get("/members").status_code == 200
 

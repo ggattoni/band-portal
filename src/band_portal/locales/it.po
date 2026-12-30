@@ -1,0 +1,1521 @@
+# Italian texts of Band Portal.
+msgid ""
+msgstr ""
+"Project-Id-Version: band_portal \n"
+"Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
+"POT-Creation-Date: 2026-12-30 18:32+0100\n"
+"PO-Revision-Date: 2026-12-30 16:44+0100\n"
+"Last-Translator: Band Portal\n"
+"Language: it\n"
+"Language-Team: Italian\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/band_portal/accounts.py
+msgid "Vocals"
+msgstr "Voce"
+
+#: src/band_portal/accounts.py
+msgid "Guitar"
+msgstr "Chitarra"
+
+#: src/band_portal/accounts.py
+msgid "Acoustic guitar"
+msgstr "Chitarra acustica"
+
+#: src/band_portal/accounts.py
+msgid "Bass"
+msgstr "Basso"
+
+#: src/band_portal/accounts.py
+msgid "Drums"
+msgstr "Batteria"
+
+#: src/band_portal/accounts.py
+msgid "Percussion"
+msgstr "Percussioni"
+
+#: src/band_portal/accounts.py
+msgid "Keyboards"
+msgstr "Tastiere"
+
+#: src/band_portal/accounts.py
+msgid "Violin"
+msgstr "Violino"
+
+#: src/band_portal/accounts.py
+msgid "Saxophone"
+msgstr "Sassofono"
+
+#: src/band_portal/accounts.py
+msgid "Trumpet"
+msgstr "Tromba"
+
+#: src/band_portal/accounts.py
+msgid "Trombone"
+msgstr "Trombone"
+
+#: src/band_portal/accounts.py
+msgid "This link has expired or was already used. Ask an admin for a new one."
+msgstr "Questo link è scaduto o è già stato usato. Chiedine uno nuovo a un admin."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "Use 2 to {limit} letters, numbers, dots, dashes or underscores, starting with a letter or number."
+msgstr "Usa da 2 a {limit} lettere, numeri, punti, trattini o trattini bassi, iniziando con una lettera o un numero."
+
+#: src/band_portal/accounts.py
+msgid "That username is taken."
+msgstr "Questo nome utente è già in uso."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "Too many attempts. Try again in {count} minute."
+msgid_plural "Too many attempts. Try again in {count} minutes."
+msgstr[0] "Troppi tentativi. Riprova tra {count} minuto."
+msgstr[1] "Troppi tentativi. Riprova tra {count} minuti."
+
+#: src/band_portal/accounts.py
+msgid "Wrong username or password."
+msgstr "Nome utente o password errati."
+
+#: src/band_portal/accounts.py
+msgid "Admins sign in with their passkey."
+msgstr "Gli admin accedono con la loro passkey."
+
+#: src/band_portal/accounts.py
+msgid "Sign in again to change your password."
+msgstr "Accedi di nuovo per cambiare la password."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "Use at most {count} different instruments of up to {limit} characters each."
+msgstr "Usa al massimo {count} strumenti diversi, di {limit} caratteri al massimo ciascuno."
+
+#: src/band_portal/accounts.py
+msgid "Choose one of the languages."
+msgstr "Scegli una delle lingue."
+
+#: src/band_portal/accounts.py
+msgid "Only admins can do that."
+msgstr "Solo gli admin possono farlo."
+
+#: src/band_portal/accounts.py
+msgid "You can't do that to your own account."
+msgstr "Non puoi farlo sul tuo stesso account."
+
+#: src/band_portal/accounts.py
+msgid "That member doesn't exist."
+msgstr "Questo membro non esiste."
+
+#: src/band_portal/accounts.py src/band_portal/band.py
+#, python-brace-format
+msgid "Use at most {limit} characters for the name."
+msgstr "Usa al massimo {limit} caratteri per il nome."
+
+#: src/band_portal/accounts.py
+msgid "Reset links are for active members. Reset an admin on the server."
+msgstr "I link di ripristino sono per i membri attivi. Un admin si ripristina dal server."
+
+#: src/band_portal/accounts.py
+#, python-brace-format
+msgid "No active member is called {username}."
+msgstr "Nessun membro attivo si chiama {username}."
+
+#: src/band_portal/band.py
+#, python-brace-format
+msgid "Another admin changed the band while you were editing. It's now “{name}” with the color {color}. Yours isn't saved yet."
+msgstr "Un altro admin ha cambiato la band mentre la stavi modificando. Ora è “{name}” con il colore {color}. Le tue modifiche non sono ancora salvate."
+
+#: src/band_portal/band.py
+msgid "Give the band a name."
+msgstr "Dai un nome alla band."
+
+#: src/band_portal/band.py
+msgid "Choose a color like #93cfff."
+msgstr "Scegli un colore come #93cfff."
+
+#: src/band_portal/band.py
+msgid "That picture can't be used as a logo."
+msgstr "Questa immagine non può essere usata come logo."
+
+#: src/band_portal/band.py
+msgid "The logo changed. Reload the page before changing it again."
+msgstr "Il logo è cambiato. Ricarica la pagina prima di modificarlo di nuovo."
+
+#: src/band_portal/band.py src/band_portal/web/__init__.py
+msgid "This page doesn't exist."
+msgstr "Questa pagina non esiste."
+
+#: src/band_portal/material.py
+msgid "Full score"
+msgstr "Partitura completa"
+
+#: src/band_portal/material.py
+msgid "This file isn't here any more."
+msgstr "Questo file non c'è più."
+
+#: src/band_portal/material.py
+msgid "Choose the instrument the stem is for."
+msgstr "Scegli lo strumento a cui è destinato lo stem."
+
+#: src/band_portal/material.py
+msgid "Use one instrument without commas. Add details in the label."
+msgstr "Indica un solo strumento, senza virgole. Aggiungi i dettagli nell'etichetta."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "Use at most {limit} characters for the instrument."
+msgstr "Usa al massimo {limit} caratteri per lo strumento."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "Use at most {limit} characters for the label."
+msgstr "Usa al massimo {limit} caratteri per l'etichetta."
+
+#: src/band_portal/material.py
+msgid "The reference track changed. Check the song before trying again."
+msgstr "La traccia di riferimento è cambiata. Controlla il brano prima di riprovare."
+
+#: src/band_portal/material.py
+msgid "A file can only replace one of the same kind."
+msgstr "Un file può sostituirne solo uno dello stesso tipo."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "{member} added this file. Only they or an admin can replace it."
+msgstr "Questo file è di {member}. Solo chi l'ha aggiunto o un admin può sostituirlo."
+
+#: src/band_portal/material.py
+msgid "This file changed. Check the song before replacing it."
+msgstr "Questo file è cambiato. Controlla il brano prima di sostituirlo."
+
+#: src/band_portal/material.py
+msgid "This upload already finished. Check the song."
+msgstr "Questo caricamento è già terminato. Controlla il brano."
+
+#: src/band_portal/material.py
+msgid "This upload already finished with different details. Edit it on the song."
+msgstr "Questo caricamento è già terminato con dettagli diversi. Modificali nella pagina del brano."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "Use one of these formats: {formats}."
+msgstr "Usa uno di questi formati: {formats}."
+
+#: src/band_portal/material.py
+msgid "The server's disk is almost full. Tell your admin."
+msgstr "Il disco del server è quasi pieno. Avvisa un admin."
+
+#: src/band_portal/material.py
+msgid "You were signed out. Sign in again, then upload."
+msgstr "La tua sessione è terminata. Accedi di nuovo, poi carica il file."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "{member} added this file. Only they or an admin can change it."
+msgstr "Questo file è di {member}. Solo chi l'ha aggiunto o un admin può modificarlo."
+
+#: src/band_portal/material.py
+#, python-brace-format
+msgid "Someone changed this file while you were editing. It's now “{title}”. Yours isn't saved yet."
+msgstr "Qualcuno ha cambiato questo file mentre lo stavi modificando. Ora è “{title}”. Le tue modifiche non sono ancora salvate."
+
+#: src/band_portal/material.py src/band_portal/web/material.py
+msgid "This file is missing on the server. Tell your admin."
+msgstr "Questo file manca sul server. Avvisa un admin."
+
+#: src/band_portal/material.py
+msgid "The song has another reference track now. Delete that one first."
+msgstr "Il brano ora ha un'altra traccia di riferimento. Elimina prima quella."
+
+#: src/band_portal/passkeys.py
+#, python-brace-format
+msgid "You already have {limit} passkeys."
+msgstr "Hai già {limit} passkey."
+
+#: src/band_portal/passkeys.py
+msgid "That passkey couldn't be added. Try again."
+msgstr "Non è stato possibile aggiungere la passkey. Riprova."
+
+#: src/band_portal/passkeys.py
+msgid "Sign in again to add a passkey."
+msgstr "Accedi di nuovo per aggiungere una passkey."
+
+#: src/band_portal/passkeys.py
+msgid "That passkey was already added."
+msgstr "Questa passkey è già stata aggiunta."
+
+#: src/band_portal/passkeys.py
+msgid "Admins need a passkey. Add another one first."
+msgstr "Agli admin serve una passkey. Prima aggiungine un'altra."
+
+#: src/band_portal/passkeys.py
+msgid "That passkey wasn't accepted."
+msgstr "Questa passkey non è stata accettata."
+
+#: src/band_portal/passwords.py
+#, python-brace-format
+msgid "Use at most {limit} characters."
+msgstr "Usa al massimo {limit} caratteri."
+
+#: src/band_portal/passwords.py
+#, python-brace-format
+msgid "Use at least {limit} characters."
+msgstr "Usa almeno {limit} caratteri."
+
+#: src/band_portal/passwords.py
+msgid "That password is too easy to guess. Try several unrelated words."
+msgstr "Questa password è troppo facile da indovinare. Prova con alcune parole senza legami tra loro."
+
+#: src/band_portal/passwords.py
+msgid "Don't use your username in your password."
+msgstr "Non usare il tuo nome utente nella password."
+
+#: src/band_portal/songs.py
+msgid "This song doesn't exist."
+msgstr "Questo brano non esiste."
+
+#: src/band_portal/songs.py
+msgid "Give the song a title."
+msgstr "Dai un titolo al brano."
+
+#: src/band_portal/songs.py
+#, python-brace-format
+msgid "Use at most {title} characters for the title and {artist} for the artist."
+msgstr "Usa al massimo {title} caratteri per il titolo e {artist} per l'artista."
+
+#: src/band_portal/songs.py
+msgid "Only admins can add a song in another stage."
+msgstr "Solo gli admin possono aggiungere un brano in un'altra fase."
+
+#: src/band_portal/songs.py
+msgid "Someone changed this song while you were editing. The title and artist above are the new ones. Yours aren't saved yet."
+msgstr "Qualcuno ha cambiato questo brano mentre lo stavi modificando. Il titolo e l'artista qui sopra sono quelli nuovi. I tuoi non sono ancora salvati."
+
+#: src/band_portal/songs.py
+msgid "This song is no longer open for votes."
+msgstr "Questo brano non si può più votare."
+
+#: src/band_portal/songs.py
+#, python-brace-format
+msgid "Use at most {limit} characters for a note."
+msgstr "Usa al massimo {limit} caratteri per una nota."
+
+#: src/band_portal/songs.py
+#, python-brace-format
+msgid "{member} changed the shared note while you were writing. Yours isn't saved yet. Combine the two in your text, then save it."
+msgstr "{member} ha cambiato la nota condivisa mentre scrivevi. La tua non è ancora salvata. Unisci le due nel tuo testo, poi salvalo."
+
+#: src/band_portal/youtube.py
+#, python-brace-format
+msgid "It's live, still being processed, or larger than {size} MB."
+msgstr "È in diretta, ancora in elaborazione o più grande di {size} MB."
+
+#: src/band_portal/youtube.py
+#, python-brace-format
+msgid "Use at most {limit} characters for the YouTube link."
+msgstr "Usa al massimo {limit} caratteri per il link di YouTube."
+
+#: src/band_portal/youtube.py
+msgid "Paste the link of one YouTube video."
+msgstr "Incolla il link di un solo video di YouTube."
+
+#: src/band_portal/youtube.py
+#, python-brace-format
+msgid "{member} added this link. Only they or an admin can change it."
+msgstr "Questo link è di {member}. Solo chi l'ha aggiunto o un admin può cambiarlo."
+
+#: src/band_portal/youtube.py
+msgid "The link changed. Check the song before trying again."
+msgstr "Il link è cambiato. Controlla il brano prima di riprovare."
+
+#: src/band_portal/youtube.py
+msgid "The server couldn't save the recording."
+msgstr "Il server non è riuscito a salvare la registrazione."
+
+#: src/band_portal/youtube.py
+msgid "The server couldn't finish the download."
+msgstr "Il server non è riuscito a completare il download."
+
+#: src/band_portal/youtube.py
+msgid "YouTube can't be reached."
+msgstr "YouTube non è raggiungibile."
+
+#: src/band_portal/youtube.py
+msgid "The download failed."
+msgstr "Il download non è riuscito."
+
+#: src/band_portal/youtube.py
+msgid "It's live, still being processed, or larger than this server allows."
+msgstr "È in diretta, ancora in elaborazione o più grande di quanto permette questo server."
+
+#: src/band_portal/youtube.py
+msgid "The downloaded recording is empty."
+msgstr "La registrazione scaricata è vuota."
+
+#: src/band_portal/youtube.py
+msgid "The downloaded recording couldn't be read."
+msgstr "Non è stato possibile leggere la registrazione scaricata."
+
+#: src/band_portal/youtube.py
+msgid "The downloaded recording is incomplete."
+msgstr "La registrazione scaricata è incompleta."
+
+#: src/band_portal/youtube.py
+msgid "The download took too long."
+msgstr "Il download ha richiesto troppo tempo."
+
+#: src/band_portal/static/app.js src/band_portal/static/upload.js
+msgid "The connection was lost. Try again."
+msgstr "La connessione si è interrotta. Riprova."
+
+#: src/band_portal/static/app.js src/band_portal/static/logo.js
+#: src/band_portal/static/upload.js
+msgid "That didn't work. Try again."
+msgstr "Non ha funzionato. Riprova."
+
+#: src/band_portal/static/app.js
+msgid "This browser doesn't support passkeys."
+msgstr "Questo browser non supporta le passkey."
+
+#: src/band_portal/static/app.js
+msgid "No passkey was used. Try again when you're ready."
+msgstr "Nessuna passkey usata. Riprova quando vuoi."
+
+#: src/band_portal/static/app.js
+msgid "This device already has a passkey for your account."
+msgstr "Questo dispositivo ha già una passkey per il tuo account."
+
+#: src/band_portal/static/app.js
+msgid "Copied"
+msgstr "Copiato"
+
+#: src/band_portal/static/logo.js
+msgid "This picture can't be opened. Choose another one."
+msgstr "Non è possibile aprire questa immagine. Scegline un'altra."
+
+#: src/band_portal/static/logo.js
+msgid "Updating logo…"
+msgstr "Aggiornamento del logo…"
+
+#: src/band_portal/static/logo.js
+msgid "Sign in again in another tab, then retry the logo change."
+msgstr "Accedi di nuovo in un'altra scheda, poi riprova a modificare il logo."
+
+#: src/band_portal/static/logo.js
+msgid "Logo saved."
+msgstr "Logo salvato."
+
+#: src/band_portal/static/logo.js
+msgid "Logo removed."
+msgstr "Logo rimosso."
+
+#: src/band_portal/static/logo.js
+msgid "The logo change timed out. Try again."
+msgstr "La modifica del logo ha richiesto troppo tempo. Riprova."
+
+#: src/band_portal/static/upload.js
+msgid "Cancel upload"
+msgstr "Annulla caricamento"
+
+#: src/band_portal/static/upload.js
+#, python-brace-format
+msgid "This file is too large. The limit is {size} MB."
+msgstr "Questo file è troppo grande. Il limite è {size} MB."
+
+#: src/band_portal/static/upload.js
+msgid "Upload timed out. Try again."
+msgstr "Il caricamento ha richiesto troppo tempo. Riprova."
+
+#: src/band_portal/static/upload.js
+msgid "Upload cancelled."
+msgstr "Caricamento annullato."
+
+#: src/band_portal/static/upload.js
+msgid "You were signed out. Sign in again in another tab, then upload."
+msgstr "La tua sessione è terminata. Accedi di nuovo in un'altra scheda, poi carica i file."
+
+#: src/band_portal/static/upload.js
+msgid "A song has only one reference track. Choose something else for the others, or remove them."
+msgstr "Un brano ha una sola traccia di riferimento. Scegli qualcos'altro per le altre, oppure rimuovile."
+
+#: src/band_portal/static/upload.js
+#, python-brace-format
+msgid "{name}: added"
+msgstr "{name}: aggiunto"
+
+#: src/band_portal/static/upload.js
+msgid "Upload cancelled. Upload again to retry the remaining files."
+msgstr "Caricamento annullato. Carica di nuovo per riprovare con i file rimasti."
+
+#: src/band_portal/static/upload.js
+msgid "One file wasn't added."
+msgstr "Un file non è stato aggiunto."
+
+#: src/band_portal/static/upload.js
+#, python-brace-format
+msgid "{count} files weren't added."
+msgstr "{count} file non sono stati aggiunti."
+
+#: src/band_portal/templates/account.html src/band_portal/templates/band.html
+#: src/band_portal/templates/base.html
+msgid "Account"
+msgstr "Account"
+
+#: src/band_portal/templates/account.html
+msgid "Passkeys"
+msgstr "Passkey"
+
+#: src/band_portal/templates/account.html
+msgid "Add a passkey to manage the band and its members. From then on you sign in with it, and your password alone no longer works."
+msgstr "Aggiungi una passkey per gestire la band e i suoi membri. Da quel momento accedi con la passkey: la sola password non basta più."
+
+#: src/band_portal/templates/account.html
+msgid "Sign in with your fingerprint, face or password manager instead of a password."
+msgstr "Accedi con l'impronta, il volto o il gestore di password invece che con una password."
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Passkey %(number)s"
+msgstr "Passkey %(number)s"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Added %(day)s, last used %(used)s"
+msgstr "Aggiunta il %(day)s, usata l'ultima volta il %(used)s"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Added %(day)s"
+msgstr "Aggiunta il %(day)s"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Remove %(name)s?"
+msgstr "Rimuovere %(name)s?"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Remove %(name)s"
+msgstr "Rimuovi %(name)s"
+
+#: src/band_portal/templates/account.html
+#: src/band_portal/templates/add_files.html
+msgid "Remove"
+msgstr "Rimuovi"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "Rename %(name)s"
+msgstr "Rinomina %(name)s"
+
+#: src/band_portal/templates/account.html
+msgid "Rename"
+msgstr "Rinomina"
+
+#: src/band_portal/templates/account.html
+msgid "Name (optional)"
+msgstr "Nome (facoltativo)"
+
+#: src/band_portal/templates/account.html
+msgid "Save name"
+msgstr "Salva nome"
+
+#: src/band_portal/templates/account.html
+#, python-format
+msgid "You've reached the maximum of %(max_passkeys)s passkeys. Remove one to add another."
+msgstr "Hai raggiunto il massimo di %(max_passkeys)s passkey. Rimuovine una per aggiungerne un'altra."
+
+#: src/band_portal/templates/account.html
+msgid "To change your passkeys, first confirm it's you."
+msgstr "Per cambiare le tue passkey, prima conferma la tua identità."
+
+#: src/band_portal/templates/account.html
+msgid "Name for a new passkey (optional)"
+msgstr "Nome della nuova passkey (facoltativo)"
+
+#: src/band_portal/templates/account.html
+msgid "For example “Password manager” or “Backup security key”. Only you see it."
+msgstr "Per esempio “Gestore di password” o “Chiave di riserva”. Lo vedi solo tu."
+
+#: src/band_portal/templates/account.html
+msgid "Add a passkey"
+msgstr "Aggiungi una passkey"
+
+#: src/band_portal/templates/account.html src/band_portal/templates/band.html
+msgid "Your band"
+msgstr "La tua band"
+
+#: src/band_portal/templates/account.html
+msgid "Give the portal your band's name, logo and color."
+msgstr "Dai al portale il nome, il logo e il colore della tua band."
+
+#: src/band_portal/templates/account.html
+msgid "Change the band's look"
+msgstr "Cambia l'aspetto della band"
+
+#: src/band_portal/templates/account.html
+msgid "Your instruments"
+msgstr "I tuoi strumenti"
+
+#: src/band_portal/templates/account.html
+msgid "Others"
+msgstr "Altri"
+
+#: src/band_portal/templates/account.html
+msgid "Separate several with commas."
+msgstr "Se sono più di uno, separali con una virgola."
+
+#: src/band_portal/templates/account.html
+msgid "Save instruments"
+msgstr "Salva strumenti"
+
+#: src/band_portal/templates/account.html
+msgid "Language"
+msgstr "Lingua"
+
+#: src/band_portal/templates/account.html
+msgid "Show the portal in"
+msgstr "Mostra il portale in"
+
+#: src/band_portal/templates/account.html
+msgid "Save language"
+msgstr "Salva lingua"
+
+#: src/band_portal/templates/account.html
+msgid "Change password"
+msgstr "Cambia password"
+
+#: src/band_portal/templates/account.html
+msgid "New password"
+msgstr "Nuova password"
+
+#: src/band_portal/templates/account.html
+msgid "To change your password, first confirm it's you."
+msgstr "Per cambiare la password, prima conferma la tua identità."
+
+#: src/band_portal/templates/account.html
+msgid "Sign out"
+msgstr "Esci"
+
+#: src/band_portal/templates/account.html
+msgid "Sign out here"
+msgstr "Esci da qui"
+
+#: src/band_portal/templates/account.html
+msgid "Sign out everywhere else"
+msgstr "Esci da tutti gli altri dispositivi"
+
+#: src/band_portal/templates/add_files.html
+msgid "Replace a file"
+msgstr "Sostituisci un file"
+
+#: src/band_portal/templates/add_files.html src/band_portal/templates/song.html
+msgid "Add files"
+msgstr "Aggiungi file"
+
+#: src/band_portal/templates/add_files.html
+#, python-format
+msgid "The new file takes the place of <strong>%(title)s</strong>, which goes to the trash."
+msgstr "Il nuovo file prende il posto di <strong>%(title)s</strong>, che va nel cestino."
+
+#: src/band_portal/templates/add_files.html
+msgid "From this device"
+msgstr "Da questo dispositivo"
+
+#: src/band_portal/templates/add_files.html
+#, python-format
+msgid "Recordings, stems, sheet music or anything else, up to %(size)s each."
+msgstr "Registrazioni, stem, spartiti o qualsiasi altra cosa, fino a %(size)s ciascuno."
+
+#: src/band_portal/templates/add_files.html
+msgid "New file"
+msgstr "Nuovo file"
+
+#: src/band_portal/templates/add_files.html
+msgid "Files"
+msgstr "File"
+
+#: src/band_portal/templates/add_files.html
+msgid "Upload"
+msgstr "Carica"
+
+#: src/band_portal/templates/add_files.html
+msgid "Uploading needs JavaScript."
+msgstr "Per caricare i file serve JavaScript."
+
+#: src/band_portal/templates/add_files.html
+msgid "What is it?"
+msgstr "Che cos'è?"
+
+#: src/band_portal/templates/add_files.html src/band_portal/templates/song.html
+msgid "Reference track"
+msgstr "Traccia di riferimento"
+
+#: src/band_portal/templates/add_files.html
+msgid "Stem"
+msgstr "Stem"
+
+#: src/band_portal/templates/add_files.html src/band_portal/templates/song.html
+msgid "Sheet music"
+msgstr "Spartiti"
+
+#: src/band_portal/templates/add_files.html
+msgid "Other file"
+msgstr "Altro file"
+
+#: src/band_portal/templates/add_files.html
+msgid "It takes the place of the current reference track, which goes to the trash."
+msgstr "Prende il posto dell'attuale traccia di riferimento, che va nel cestino."
+
+#: src/band_portal/templates/add_files.html
+msgid "From YouTube"
+msgstr "Da YouTube"
+
+#: src/band_portal/templates/add_files.html
+msgid "The song has an uploaded reference track, so a link is only kept, not downloaded."
+msgstr "Il brano ha una traccia di riferimento caricata, quindi il link viene solo conservato, senza scaricarlo."
+
+#: src/band_portal/templates/add_files.html
+msgid "Downloads are turned off on this server, so a link is only kept."
+msgstr "Su questo server i download sono disattivati, quindi il link viene solo conservato."
+
+#: src/band_portal/templates/add_files.html
+msgid "The sound becomes the reference track. It downloads in the background, once there is a connection."
+msgstr "L'audio diventa la traccia di riferimento. Si scarica in background, appena c'è una connessione."
+
+#: src/band_portal/templates/add_files.html
+msgid "Save link"
+msgstr "Salva link"
+
+#: src/band_portal/templates/add_files.html
+#, python-format
+msgid "%(name)s added a link already. Only they or an admin can change it."
+msgstr "%(name)s ha già aggiunto un link. Solo chi l'ha aggiunto o un admin può cambiarlo."
+
+#: src/band_portal/templates/band.html
+msgid "Name and color"
+msgstr "Nome e colore"
+
+#: src/band_portal/templates/band.html
+msgid "Color of buttons and highlights"
+msgstr "Colore dei pulsanti e delle parti in evidenza"
+
+#: src/band_portal/templates/band.html
+msgid "A dark color is shown lighter, so that everyone can read text in it."
+msgstr "Un colore scuro viene schiarito, così tutti riescono a leggere i testi di quel colore."
+
+#: src/band_portal/templates/band.html src/band_portal/templates/parts.html
+msgid "Save"
+msgstr "Salva"
+
+#: src/band_portal/templates/band.html
+msgid "Logo"
+msgstr "Logo"
+
+#: src/band_portal/templates/band.html
+#, python-format
+msgid "Logo of %(band)s"
+msgstr "Logo di %(band)s"
+
+#: src/band_portal/templates/band.html
+msgid "Everyone who opens the sign-in page can see the band's name and logo."
+msgstr "Chiunque apra la pagina di accesso può vedere il nome e il logo della band."
+
+#: src/band_portal/templates/band.html
+msgid "Changing or removing the logo needs JavaScript."
+msgstr "Per modificare o rimuovere il logo serve JavaScript."
+
+#: src/band_portal/templates/band.html
+msgid "PNG, JPEG or WebP picture"
+msgstr "Immagine PNG, JPEG o WebP"
+
+#: src/band_portal/templates/band.html
+msgid "Remove logo"
+msgstr "Rimuovi logo"
+
+#: src/band_portal/templates/base.html
+msgid "Main menu"
+msgstr "Menu principale"
+
+#: src/band_portal/templates/base.html src/band_portal/templates/home.html
+msgid "Home"
+msgstr "Home"
+
+#: src/band_portal/templates/base.html src/band_portal/templates/song.html
+#: src/band_portal/templates/songs.html
+msgid "Songs"
+msgstr "Brani"
+
+#: src/band_portal/templates/base.html
+msgid "waiting for your vote"
+msgstr "in attesa del tuo voto"
+
+#: src/band_portal/templates/base.html src/band_portal/templates/members.html
+msgid "Members"
+msgstr "Membri"
+
+#: src/band_portal/templates/error.html
+msgid "Something went wrong"
+msgstr "Qualcosa è andato storto"
+
+#: src/band_portal/templates/error.html
+msgid "Go to the portal"
+msgstr "Vai al portale"
+
+#: src/band_portal/templates/home.html
+#, python-format
+msgid "You play %(instruments)s"
+msgstr "Suoni: %(instruments)s"
+
+#: src/band_portal/templates/home.html
+msgid "Choose what you play"
+msgstr "Scegli che cosa suoni"
+
+#: src/band_portal/templates/home.html
+msgid "Songs to learn"
+msgstr "Brani da imparare"
+
+#: src/band_portal/templates/home.html
+#, python-format
+msgid "%(title)s %(kind)s"
+msgstr "%(title)s (%(kind)s)"
+
+#: src/band_portal/templates/home.html
+#, python-format
+msgid "Nothing for %(instruments)s yet"
+msgstr "Ancora niente per %(instruments)s"
+
+#: src/band_portal/templates/home.html
+msgid "Nothing right now. Songs the band is rehearsing show up here."
+msgstr "Per ora niente. Qui compaiono i brani che la band sta provando."
+
+#: src/band_portal/templates/home.html
+msgid "No votes waiting"
+msgstr "Nessun voto in attesa"
+
+#: src/band_portal/templates/home.html
+#, python-format
+msgid "%(count)s song needs your vote"
+msgid_plural "%(count)s songs need your vote"
+msgstr[0] "%(count)s brano aspetta il tuo voto"
+msgstr[1] "%(count)s brani aspettano il tuo voto"
+
+#: src/band_portal/templates/home.html
+msgid "You have voted on every proposal."
+msgstr "Hai votato tutte le proposte."
+
+#: src/band_portal/templates/home.html src/band_portal/templates/new_song.html
+#: src/band_portal/templates/songs.html
+msgid "Propose a song"
+msgstr "Proponi un brano"
+
+#: src/band_portal/templates/home.html
+msgid "Recently added"
+msgstr "Aggiunti di recente"
+
+#: src/band_portal/templates/link.html
+msgid "Set up the portal"
+msgstr "Configura il portale"
+
+#: src/band_portal/templates/link.html
+#, python-format
+msgid "Join %(band)s"
+msgstr "Unisciti a %(band)s"
+
+#: src/band_portal/templates/link.html
+msgid "Set a new password"
+msgstr "Imposta una nuova password"
+
+#: src/band_portal/templates/link.html
+#, python-format
+msgid "For <strong class=\"text-ink\">%(name)s</strong>. Your old passkeys no longer work. You can add them again afterwards."
+msgstr "Per <strong class=\"text-ink\">%(name)s</strong>. Le tue vecchie passkey non funzionano più. Potrai aggiungerle di nuovo dopo."
+
+#: src/band_portal/templates/link.html
+msgid "Your own account, as the first admin:"
+msgstr "Il tuo account, come primo admin:"
+
+#: src/band_portal/templates/link.html
+msgid "Save password"
+msgstr "Salva password"
+
+#: src/band_portal/templates/link.html
+msgid "Create account"
+msgstr "Crea account"
+
+#: src/band_portal/templates/login.html
+msgid "Sign in"
+msgstr "Accedi"
+
+#: src/band_portal/templates/login.html src/band_portal/templates/parts.html
+msgid "Confirm it's you"
+msgstr "Conferma la tua identità"
+
+#: src/band_portal/templates/login.html
+msgid "Your change wasn't made, because you signed in a while ago. Sign in again, then make it once more."
+msgstr "La modifica non è stata fatta, perché hai effettuato l'accesso da un po'. Accedi di nuovo, poi ripetila."
+
+#: src/band_portal/templates/login.html
+msgid "Sign in again to continue. This protects changes to accounts."
+msgstr "Accedi di nuovo per continuare. Serve a proteggere le modifiche agli account."
+
+#: src/band_portal/templates/login.html
+msgid "Sign in with a passkey"
+msgstr "Accedi con una passkey"
+
+#: src/band_portal/templates/login.html
+msgid "or use your password"
+msgstr "oppure usa la password"
+
+#: src/band_portal/templates/login.html src/band_portal/templates/parts.html
+msgid "Password"
+msgstr "Password"
+
+#: src/band_portal/templates/login.html
+msgid "Sign in with password"
+msgstr "Accedi con la password"
+
+#: src/band_portal/templates/login.html
+msgid "Forgot your password? Ask an admin of your band for a reset link."
+msgstr "Hai dimenticato la password? Chiedi un link di ripristino a un admin della band."
+
+#: src/band_portal/templates/members.html
+msgid "Reset link"
+msgstr "Link di ripristino"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Invite link for %(label)s"
+msgstr "Link di invito per %(label)s"
+
+#: src/band_portal/templates/members.html
+msgid "Invite link"
+msgstr "Link di invito"
+
+#: src/band_portal/templates/members.html
+msgid "Send it privately to one person. It works once, for 24 hours, and you won't see it again."
+msgstr "Invialo in privato a una sola persona. Funziona una volta, per 24 ore, e non lo vedrai più."
+
+#: src/band_portal/templates/members.html
+msgid "Send it privately to one person. It works once, for 7 days, and you won't see it again."
+msgstr "Invialo in privato a una sola persona. Funziona una volta, per 7 giorni, e non lo vedrai più."
+
+#: src/band_portal/templates/members.html src/band_portal/templates/parts.html
+msgid "Link"
+msgstr "Link"
+
+#: src/band_portal/templates/members.html
+msgid "Copy link"
+msgstr "Copia link"
+
+#: src/band_portal/templates/members.html
+msgid "Who is the invite for? (optional)"
+msgstr "Per chi è l'invito? (facoltativo)"
+
+#: src/band_portal/templates/members.html
+msgid "For example “Marco, bass”. Only admins see it, to tell invites apart."
+msgstr "Per esempio “Marco, basso”. Lo vedono solo gli admin, per distinguere gli inviti."
+
+#: src/band_portal/templates/members.html
+msgid "Invite a member"
+msgstr "Invita un membro"
+
+#: src/band_portal/templates/members.html
+msgid "To invite or change members, first confirm it's you."
+msgstr "Per invitare o modificare i membri, prima conferma la tua identità."
+
+#: src/band_portal/templates/members.html
+msgid "Unused invites"
+msgstr "Inviti non usati"
+
+#: src/band_portal/templates/members.html
+msgid "No name"
+msgstr "Senza nome"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Created %(day)s, expires %(end)s"
+msgstr "Creato il %(day)s, scade il %(end)s"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Cancel invite for %(label)s"
+msgstr "Annulla l'invito per %(label)s"
+
+#: src/band_portal/templates/members.html
+msgid "Cancel invite"
+msgstr "Annulla l'invito"
+
+#: src/band_portal/templates/members.html
+msgid "Cancel"
+msgstr "Annulla"
+
+#: src/band_portal/templates/members.html
+msgid "Blocked"
+msgstr "Accesso bloccato"
+
+#: src/band_portal/templates/members.html
+msgid "Admin"
+msgstr "Admin"
+
+#: src/band_portal/templates/members.html
+msgid "Member"
+msgstr "Membro"
+
+#: src/band_portal/templates/members.html
+msgid "(you)"
+msgstr "(tu)"
+
+#: src/band_portal/templates/members.html
+msgid "Unblock"
+msgstr "Sblocca"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Let %(name)s sign in again?"
+msgstr "Permettere di nuovo l'accesso a %(name)s?"
+
+#: src/band_portal/templates/members.html
+msgid "Remove as admin"
+msgstr "Rimuovi da admin"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Stop %(name)s being an admin?"
+msgstr "Togliere a %(name)s il ruolo di admin?"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Sign %(name)s out and remove their password and passkeys? They need the new link to sign in again."
+msgstr "Chiudere le sessioni di %(name)s e rimuovere password e passkey? Per accedere di nuovo servirà il nuovo link."
+
+#: src/band_portal/templates/members.html
+msgid "Make admin"
+msgstr "Rendi admin"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Make %(name)s an admin?"
+msgstr "Dare a %(name)s il ruolo di admin?"
+
+#: src/band_portal/templates/members.html
+msgid "Block"
+msgstr "Blocca"
+
+#: src/band_portal/templates/members.html
+#, python-format
+msgid "Block %(name)s and sign them out?"
+msgstr "Bloccare %(name)s e chiudere le sue sessioni?"
+
+#: src/band_portal/templates/new_song.html src/band_portal/templates/songs.html
+msgid "Add a song"
+msgstr "Aggiungi un brano"
+
+#: src/band_portal/templates/new_song.html
+msgid "YouTube link (optional)"
+msgstr "Link di YouTube (facoltativo)"
+
+#: src/band_portal/templates/new_song.html
+msgid "Stage"
+msgstr "Fase"
+
+#: src/band_portal/templates/new_song.html
+msgid "Everyone can vote on it. Your own vote starts as yes."
+msgstr "Tutti possono votarlo. Il tuo voto parte come sì."
+
+#: src/band_portal/templates/new_song.html
+msgid "Add it anyway"
+msgstr "Aggiungi comunque"
+
+#: src/band_portal/templates/new_song.html
+msgid "Propose it anyway"
+msgstr "Proponi comunque"
+
+#: src/band_portal/templates/new_song.html
+msgid "Add song"
+msgstr "Aggiungi brano"
+
+#: src/band_portal/templates/new_song.html
+msgid "Propose song"
+msgstr "Proponi brano"
+
+#: src/band_portal/templates/parts.html
+msgid "Name of the band"
+msgstr "Nome della band"
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "From YouTube, %(day)s"
+msgstr "Da YouTube, %(day)s"
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "Added by %(name)s, %(day)s"
+msgstr "Aggiunto da %(name)s, %(day)s"
+
+#: src/band_portal/templates/parts.html
+msgid "Username"
+msgstr "Nome utente"
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "At least %(limit)s characters. A few unrelated words work well."
+msgstr "Almeno %(limit)s caratteri. Alcune parole senza legami tra loro vanno bene."
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "%(yes)s yes, %(maybe)s maybe, %(no)s no."
+msgstr "%(yes)s sì, %(maybe)s forse, %(no)s no."
+
+#: src/band_portal/templates/parts.html
+msgid "you"
+msgstr "te"
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "Waiting for %(names)s."
+msgstr "In attesa di: %(names)s."
+
+#: src/band_portal/templates/parts.html
+msgid "Everyone has voted."
+msgstr "Hanno votato tutti."
+
+#: src/band_portal/templates/parts.html
+#, python-format
+msgid "Your vote on %(title)s"
+msgstr "Il tuo voto su %(title)s"
+
+#: src/band_portal/templates/parts.html
+msgid "Title"
+msgstr "Titolo"
+
+#: src/band_portal/templates/parts.html
+msgid "Artist (optional)"
+msgstr "Artista (facoltativo)"
+
+#: src/band_portal/templates/parts.html
+msgid "Is it already here?"
+msgstr "C'è già?"
+
+#: src/band_portal/templates/parts.html
+msgid "The band has a song with this title. Nothing was saved yet."
+msgid_plural "The band has songs with this title. Nothing was saved yet."
+msgstr[0] "La band ha già un brano con questo titolo. Non è ancora stato salvato nulla."
+msgstr[1] "La band ha già dei brani con questo titolo. Non è ancora stato salvato nulla."
+
+#: src/band_portal/templates/parts.html
+msgid "Instrument"
+msgstr "Strumento"
+
+#: src/band_portal/templates/parts.html
+msgid "(empty for a full score)"
+msgstr "(vuoto per una partitura completa)"
+
+#: src/band_portal/templates/parts.html
+msgid "Label (optional)"
+msgstr "Etichetta (facoltativa)"
+
+#: src/band_portal/templates/parts.html
+msgid "Such as solo or second voice"
+msgstr "Per esempio assolo o seconda voce"
+
+#: src/band_portal/templates/parts.html
+msgid "File"
+msgstr "File"
+
+#: src/band_portal/templates/parts.html
+msgid "Its length differs from the other stems, so they may not line up."
+msgstr "La sua durata è diversa da quella degli altri stem, quindi potrebbero non essere allineati."
+
+#: src/band_portal/templates/parts.html
+msgid "Open"
+msgstr "Apri"
+
+#: src/band_portal/templates/parts.html
+msgid "Download"
+msgstr "Scarica"
+
+#: src/band_portal/templates/parts.html
+msgid "Change"
+msgstr "Modifica"
+
+#: src/band_portal/templates/parts.html
+msgid "Replace with another file"
+msgstr "Sostituisci con un altro file"
+
+#: src/band_portal/templates/parts.html
+msgid "Move to trash"
+msgstr "Sposta nel cestino"
+
+#: src/band_portal/templates/song.html
+msgid "Edit"
+msgstr "Modifica"
+
+#: src/band_portal/templates/song.html
+msgid "Save note"
+msgstr "Salva nota"
+
+#: src/band_portal/templates/song.html
+msgid "Save it anyway"
+msgstr "Salva comunque"
+
+#: src/band_portal/templates/song.html
+msgid "Save song"
+msgstr "Salva brano"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "Stage: %(stage)s. Move the song"
+msgstr "Fase: %(stage)s. Sposta il brano"
+
+#: src/band_portal/templates/song.html
+msgid "Move to"
+msgstr "Sposta in"
+
+#: src/band_portal/templates/song.html
+msgid "Edit title and artist"
+msgstr "Modifica titolo e artista"
+
+#: src/band_portal/templates/song.html
+msgid "Votes"
+msgstr "Voti"
+
+#: src/band_portal/templates/song.html
+msgid "Your parts"
+msgstr "Le tue parti"
+
+#: src/band_portal/templates/song.html
+msgid "The recording the band learns from. Nobody has added one yet."
+msgstr "La registrazione da cui la band impara il brano. Nessuno ne ha ancora aggiunta una."
+
+#: src/band_portal/templates/song.html
+msgid "Original recording on YouTube"
+msgstr "Registrazione originale su YouTube"
+
+#: src/band_portal/templates/song.html
+msgid "The recording is from a different video."
+msgstr "La registrazione viene da un altro video."
+
+#: src/band_portal/templates/song.html
+msgid "The uploaded recording is used instead of the link."
+msgstr "Viene usata la registrazione caricata invece del link."
+
+#: src/band_portal/templates/song.html
+msgid "There is no recording for this link now."
+msgstr "Ora non c'è nessuna registrazione per questo link."
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "The download failed. Reason: %(reason)s"
+msgstr "Il download non è riuscito. Motivo: %(reason)s"
+
+#: src/band_portal/templates/song.html
+msgid "Downloads are turned off on this server."
+msgstr "Su questo server i download sono disattivati."
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "%(problem)s Trying again later."
+msgstr "%(problem)s Nuovo tentativo più tardi."
+
+#: src/band_portal/templates/song.html
+msgid "Downloading in the background. Come back in a few minutes."
+msgstr "Download in corso in background. Torna tra qualche minuto."
+
+#: src/band_portal/templates/song.html
+msgid "Open on YouTube"
+msgstr "Apri su YouTube"
+
+#: src/band_portal/templates/song.html
+msgid "Try again"
+msgstr "Riprova"
+
+#: src/band_portal/templates/song.html
+msgid "Download again"
+msgstr "Scarica di nuovo"
+
+#: src/band_portal/templates/song.html
+msgid "Remove link"
+msgstr "Rimuovi link"
+
+#: src/band_portal/templates/song.html
+msgid "Other stems"
+msgstr "Altri stem"
+
+#: src/band_portal/templates/song.html
+msgid "Stems"
+msgstr "Stem"
+
+#: src/band_portal/templates/song.html
+msgid "Other sheet music"
+msgstr "Altri spartiti"
+
+#: src/band_portal/templates/song.html
+msgid "Other files"
+msgstr "Altri file"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "Download all %(stem_count)s stems"
+msgstr "Scarica tutti i %(stem_count)s stem"
+
+#: src/band_portal/templates/song.html
+msgid "Shared note"
+msgstr "Nota condivisa"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "Last changed by %(name)s, %(day)s"
+msgstr "Ultima modifica di %(name)s, %(day)s"
+
+#: src/band_portal/templates/song.html
+msgid "Everyone in the band can read and change it."
+msgstr "Tutta la band può leggerla e modificarla."
+
+#: src/band_portal/templates/song.html
+msgid "Add a shared note"
+msgstr "Aggiungi una nota condivisa"
+
+#: src/band_portal/templates/song.html
+msgid "Personal note"
+msgstr "Nota personale"
+
+#: src/band_portal/templates/song.html
+msgid "Other members can't see it."
+msgstr "Gli altri membri non possono vederla."
+
+#: src/band_portal/templates/song.html
+msgid "Add a personal note"
+msgstr "Aggiungi una nota personale"
+
+#: src/band_portal/templates/song.html
+msgid "About"
+msgstr "Informazioni"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "%(name)s moved it from %(old)s to %(new)s"
+msgstr "%(name)s l'ha spostato da “%(old)s” a “%(new)s”"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "%(name)s added it"
+msgstr "%(name)s l'ha aggiunto"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "Trash (%(count)s)"
+msgstr "Cestino (%(count)s)"
+
+#: src/band_portal/templates/song.html
+#, python-format
+msgid "Removed for good in %(days)s day"
+msgid_plural "Removed for good in %(days)s days"
+msgstr[0] "Eliminazione definitiva tra %(days)s giorno"
+msgstr[1] "Eliminazione definitiva tra %(days)s giorni"
+
+#: src/band_portal/templates/song.html
+msgid "Restore"
+msgstr "Ripristina"
+
+#: src/band_portal/templates/songs.html
+#, python-format
+msgid "Songs: %(stage)s"
+msgstr "Brani: %(stage)s"
+
+#: src/band_portal/templates/songs.html
+msgid "Stages"
+msgstr "Fasi"
+
+#: src/band_portal/templates/songs.html
+msgid "Needs your vote"
+msgstr "Manca il tuo voto"
+
+#: src/band_portal/templates/songs.html
+#, python-format
+msgid "No songs in %(stage)s."
+msgstr "Nessun brano in “%(stage)s”."
+
+#: src/band_portal/web/__init__.py
+#, python-brace-format
+msgid "Open the portal at {origin}"
+msgstr "Apri il portale all'indirizzo {origin}"
+
+#: src/band_portal/web/__init__.py
+msgid "This request came from another site."
+msgstr "Questa richiesta arriva da un altro sito."
+
+#: src/band_portal/web/__init__.py
+msgid "Content-Length is required."
+msgstr "Manca Content-Length."
+
+#: src/band_portal/web/__init__.py
+msgid "That's too large."
+msgstr "È troppo grande."
+
+#: src/band_portal/web/__init__.py
+msgid "That didn't work."
+msgstr "Non ha funzionato."
+
+#: src/band_portal/web/__init__.py
+msgid "Something was missing. Try again."
+msgstr "Mancava qualcosa. Riprova."
+
+#: src/band_portal/web/dependencies.py
+msgid "Only admins can see this page."
+msgstr "Solo gli admin possono vedere questa pagina."
+
+#: src/band_portal/web/material.py
+msgid "Only who added this file or an admin can replace it."
+msgstr "Solo chi ha aggiunto questo file o un admin può sostituirlo."
+
+#: src/band_portal/web/material.py
+msgid "This file is empty."
+msgstr "Questo file è vuoto."
+
+#: src/band_portal/web/material.py
+msgid "The upload was interrupted."
+msgstr "Il caricamento è stato interrotto."
+
+#: src/band_portal/web/material.py
+msgid "This song has no stems yet."
+msgstr "Questo brano non ha ancora stem."
+
+#: src/band_portal/web/material.py
+msgid "A stem is missing on the server. Tell your admin."
+msgstr "Uno stem manca sul server. Avvisa un admin."
+
+#: src/band_portal/web/responses.py
+msgid "Your change wasn't made. Now that you've signed in, make it again."
+msgstr "La modifica non è stata fatta. Ora che hai effettuato l'accesso, ripetila."
+
+#: src/band_portal/web/responses.py
+msgid "Instruments saved."
+msgstr "Strumenti salvati."
+
+#: src/band_portal/web/responses.py
+msgid "Password changed. You're signed out everywhere else."
+msgstr "Password cambiata. Le sessioni sugli altri dispositivi sono state chiuse."
+
+#: src/band_portal/web/responses.py
+msgid "Passkey added."
+msgstr "Passkey aggiunta."
+
+#: src/band_portal/web/responses.py
+msgid "Passkey removed."
+msgstr "Passkey rimossa."
+
+#: src/band_portal/web/responses.py
+msgid "Passkey name saved."
+msgstr "Nome della passkey salvato."
+
+#: src/band_portal/web/responses.py
+msgid "You're signed out everywhere else."
+msgstr "Le sessioni sugli altri dispositivi sono state chiuse."
+
+#: src/band_portal/web/responses.py
+msgid "Saved."
+msgstr "Salvato."
+
+#: src/band_portal/web/responses.py
+msgid "Song added."
+msgstr "Brano aggiunto."
+
+#: src/band_portal/web/responses.py
+msgid "Song saved."
+msgstr "Brano salvato."
+
+#: src/band_portal/web/responses.py
+msgid "Song moved."
+msgstr "Brano spostato."
+
+#: src/band_portal/web/responses.py
+msgid "Vote saved. You can change it while the song is a proposal."
+msgstr "Voto salvato. Puoi cambiarlo finché il brano è una proposta."
+
+#: src/band_portal/web/responses.py
+msgid "Note saved."
+msgstr "Nota salvata."
+
+#: src/band_portal/web/responses.py
+msgid "Files added."
+msgstr "File aggiunti."
+
+#: src/band_portal/web/responses.py
+msgid "File saved."
+msgstr "File salvato."
+
+#: src/band_portal/web/responses.py
+#, python-brace-format
+msgid "File moved to the trash. It stays there for {days} days."
+msgstr "File spostato nel cestino. Resta lì per {days} giorni."
+
+#: src/band_portal/web/responses.py
+msgid "File restored."
+msgstr "File ripristinato."
+
+#: src/band_portal/web/responses.py
+msgid "Link saved."
+msgstr "Link salvato."
+
+#: src/band_portal/web/responses.py
+msgid "Band saved."
+msgstr "Band salvata."
+
+#: src/band_portal/web/responses.py
+msgid "Language saved."
+msgstr "Lingua salvata."
+
+#: src/band_portal/web/responses.py
+msgid "Link removed."
+msgstr "Link rimosso."
+
+#: src/band_portal/web/responses.py
+msgid "Proposed"
+msgstr "Proposto"
+
+#: src/band_portal/web/responses.py
+msgid "Approved"
+msgstr "Approvato"
+
+#: src/band_portal/web/responses.py
+msgid "Rehearsing"
+msgstr "In prova"
+
+#: src/band_portal/web/responses.py
+msgid "Repertoire"
+msgstr "In repertorio"
+
+#: src/band_portal/web/responses.py
+msgid "Archived"
+msgstr "Archiviato"
+
+#: src/band_portal/web/responses.py
+msgid "Retired"
+msgstr "Ritirato"
+
+#: src/band_portal/web/responses.py
+msgid "Yes"
+msgstr "Sì"
+
+#: src/band_portal/web/responses.py
+msgid "Maybe"
+msgstr "Forse"
+
+#: src/band_portal/web/responses.py
+msgid "No"
+msgstr "No"
+
+#: src/band_portal/web/responses.py
+msgid "stem"
+msgstr "stem"
+
+#: src/band_portal/web/responses.py
+msgid "sheet"
+msgstr "spartito"
+

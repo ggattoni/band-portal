@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ _("Your band") }}{% endblock %}
+{% block head %}<script src="/static/logo.js" defer></script>{% endblock %}
+{% block main %}
+<div class="stack">
+  <a class="link self-start" href="/account">{{ _("Account") }}</a>
+  <h1 class="text-3xl font-bold">{{ _("Your band") }}</h1>
+</div>
+{{ parts.alert(error, notice) }}
+<form class="card" method="post" action="/band">
+  <h2>{{ _("Name and color") }}</h2>
+  {{ parts.band_name_field(form.name, "name") }}
+  <label class="field">{{ _("Color of buttons and highlights") }}
+    <input class="w-full cursor-pointer" type="color" name="accent" value="{{ form.accent }}" aria-describedby="accent-help">
+  </label>
+  <p id="accent-help" class="hint">{{ _("A dark color is shown lighter, so that everyone can read text in it.") }}</p>
+  <input type="hidden" name="version" value="{{ form.version }}">
+  <button class="btn btn-main">{{ _("Save") }}</button>
+</form>
+<section class="card" data-logo="{{ band.logo or '' }}" data-side="{{ bands.LOGO_SIDE }}">
+  <h2>{{ _("Logo") }}</h2>
+  <img class="max-h-40 max-w-full self-start" {% if band.logo %}src="/logo/{{ band.logo }}.png"{% else %}hidden{% endif %} alt="{{ _("Logo of %(band)s", band=band.name) }}">
+  <p class="text-muted">{{ _("Everyone who opens the sign-in page can see the band's name and logo.") }}</p>
+  <p class="hint" data-logo-help>{{ _("Changing or removing the logo needs JavaScript.") }}</p>
+  <div class="stack" data-logo-controls hidden>
+    <label class="field">{{ _("PNG, JPEG or WebP picture") }}
+      <input type="file" accept="image/png,image/jpeg,image/webp">
+    </label>
+    <p class="rounded-xl bg-danger-soft p-4" role="alert" hidden></p>
+    <p role="status"></p>
+    <button class="btn w-full" type="button" {% if not band.logo %}hidden{% endif %}>{{ _("Remove logo") }}</button>
+  </div>
+</section>
+{% endblock %}

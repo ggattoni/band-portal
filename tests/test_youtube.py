@@ -348,6 +348,24 @@ def test_a_download_that_takes_too_long_is_tried_again(member, db, song, run) ->
     assert material.reference(db, song)
 
 
+@pytest.mark.parametrize(
+    ("output", "shown"),
+    [
+        (["ERROR: Download"], "Download"),
+        (["ERROR: The download failed."], "The download failed."),
+        ([], "Il download non è riuscito."),
+    ],
+)
+def test_only_portal_errors_are_translated(
+    member, song, db, config, monkeypatch, output, shown
+) -> None:
+    save(member, song)
+    monkeypatch.setattr(youtube, "_run", lambda *_: (1, output))
+    assert youtube.download_next(db, config.files, MB, Event())
+    page = member.get(f"/songs/{song}", headers={"accept-language": "it"})
+    assert f"Motivo: {shown}" in page.text
+
+
 def test_an_unavailable_video_stops_with_the_reason(
     member, other, db, song, run
 ) -> None:
@@ -779,7 +797,7 @@ def test_a_download_of_unknown_size_stops_at_the_limit(media, tmp_path, name) ->
     pieces = {f"{number}.ts": bytes(600 * 1024) for number in range(20)}
     media.update({"song": MASTER, "audio.m3u8": segments(20), **pieces})
     media["song.m4a"] = None
-    with pytest.raises(youtube.Failed, match="larger than 1 MB"):
+    with pytest.raises(youtube.Failed, match="larger than this server allows"):
         youtube.fetch(name, tmp_path, MB, Event())
     assert sum(path.stat().st_size for path in tmp_path.iterdir()) <= 2 * MB
 

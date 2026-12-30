@@ -2,56 +2,85 @@
 
 import sqlite3
 from collections.abc import Mapping
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
+from babel.dates import format_date
+from babel.lists import format_list
+from babel.numbers import format_decimal
 from fastapi import Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.responses import Response
 
-from band_portal import accounts, material, passwords, songs, youtube
+from band_portal import accounts, band, i18n, material, passwords, songs, youtube
 from band_portal.accounts import CurrentMember
 from band_portal.config import Config
+from band_portal.db import connect
 from band_portal.errors import PortalError
+from band_portal.i18n import N_
+from band_portal.i18n import gettext as _
 
 PACKAGE = Path(__file__).parent.parent  # templates/ and static/ are next to web/
 NOTICES = {
-    "again": "Your change wasn't made. Now that you've signed in, make it again.",
-    "instruments": "Instruments saved.",
-    "password": "Password changed. You're signed out everywhere else.",
-    "passkey": "Passkey added.",
-    "removed": "Passkey removed.",
-    "renamed": "Passkey name saved.",
-    "others": "You're signed out everywhere else.",
-    "members": "Saved.",
-    "added": "Song added.",
-    "details": "Song saved.",
-    "moved": "Song moved.",
-    "voted": "Vote saved. You can change it while the song is a proposal.",
-    "note": "Note saved.",
-    "files": "Files added.",
-    "file": "File saved.",
-    "trash": f"File moved to the trash. It stays there for {material.TRASH_DAYS} days.",
-    "restored": "File restored.",
-    "link": "Link saved.",
-    "unlinked": "Link removed.",
+    "again": N_("Your change wasn't made. Now that you've signed in, make it again."),
+    "instruments": N_("Instruments saved."),
+    "password": N_("Password changed. You're signed out everywhere else."),
+    "passkey": N_("Passkey added."),
+    "removed": N_("Passkey removed."),
+    "renamed": N_("Passkey name saved."),
+    "others": N_("You're signed out everywhere else."),
+    "members": N_("Saved."),
+    "added": N_("Song added."),
+    "details": N_("Song saved."),
+    "moved": N_("Song moved."),
+    "voted": N_("Vote saved. You can change it while the song is a proposal."),
+    "note": N_("Note saved."),
+    "files": N_("Files added."),
+    "file": N_("File saved."),
+    "trash": N_("File moved to the trash. It stays there for {days} days."),
+    "restored": N_("File restored."),
+    "link": N_("Link saved."),
+    "band": N_("Band saved."),
+    "language": N_("Language saved."),
+    "unlinked": N_("Link removed."),
 }
+
+
+LABELS: dict[str, str] = {  # what is stored as a word
+    "proposed": N_("Proposed"),
+    "approved": N_("Approved"),
+    "rehearsing": N_("Rehearsing"),
+    "repertoire": N_("Repertoire"),
+    "archived": N_("Archived"),
+    "retired": N_("Retired"),
+    "yes": N_("Yes"),
+    "maybe": N_("Maybe"),
+    "no": N_("No"),
+    "stem": N_("stem"),
+    "sheet": N_("sheet"),
+}
+
+
+def format_label(word: str) -> str:
+    """Write a stage, a vote or a kind of part in the member's language."""
+    return _(LABELS[word])
 
 
 def format_day(seconds: int) -> str:
     """Write a date like 5 Jan 2027, in the time zone the host set with TZ."""
     day = datetime.fromtimestamp(seconds, UTC).astimezone()
-    return f"{day.day} {day:%b %Y}"
+    return format_date(day, "d MMM y", locale=i18n.current())
 
 
 def format_size(size: int) -> str:
     """Write a file size like 45.2 MB, or 200 MB."""
     if size < 1024**2:
         return f"{max(1, round(size / 1024))} KB"
-    return f"{size / 1024**2:.1f}".removesuffix(".0") + " MB"
+    return format_decimal(size / 1024**2, "0.#", locale=i18n.current()) + " MB"
 
 
 def format_duration(seconds: float) -> str:
@@ -60,20 +89,45 @@ def format_duration(seconds: float) -> str:
     return f"{minutes}:{rest:02}"
 
 
+def format_choices(names: list[str]) -> str:
+    """Write alternatives like "Guitar or Bass"."""
+    return format_list(names, "or", locale=i18n.current())
+
+
 def attachment(name: str) -> str:
     """Write the header that makes a browser save a file under a name."""
     return f"attachment; filename*=UTF-8''{quote(name)}"
 
 
-templates = Jinja2Templates(PACKAGE / "templates")
+def shared_context(request: Request) -> dict[str, Any]:
+    """Give every page, even an error, the band's look and the language."""
+    with closing(connect(request.app.state.config.database)) as db:
+        return {
+            "band": band.find(db),
+            "language": i18n.current(),
+            "script_texts": i18n.script_texts(),
+        }
+
+
+templates = Jinja2Templates(PACKAGE / "templates", context_processors=[shared_context])
+templates.env.add_extension("jinja2.ext.i18n")
+templates.env.policies["ext.i18n.trimmed"] = True
+templates.env.install_gettext_callables(  # ty: ignore[missing-attribute]
+    _, i18n.ngettext, newstyle=True
+)
 MODULES: dict[str, Any] = {  # for their limits and lists
     "accounts": accounts,
+    "bands": band,
     "material": material,
     "passwords": passwords,
     "songs": songs,
     "youtube": youtube,
 }
 templates.env.globals.update(MODULES)
+templates.env.filters["accent"] = band.readable
+templates.env.filters["choices"] = format_choices
+templates.env.filters["instrument"] = accounts.shown_instrument
+templates.env.filters["label"] = format_label
 templates.env.filters["day"] = format_day
 templates.env.filters["size"] = format_size
 templates.env.filters["duration"] = format_duration
@@ -88,10 +142,11 @@ def member_page(
     error: PortalError | None = None,
 ) -> Response:
     """Show a page with the menu, and what the last form did or why it failed."""
+    notice = NOTICES.get(request.query_params.get("done", ""))
     context = {
         "me": session,
         "votes_waiting": songs.count_to_vote(db, session.id),
-        "notice": NOTICES.get(request.query_params.get("done", "")),
+        "notice": notice and _(notice).format(days=material.TRASH_DAYS),
         "error": error and error.message,
         **context,
     }
@@ -132,7 +187,8 @@ def error_response(
     headers: Mapping[str, str] | None = None,
 ) -> Response:
     """Explain an error as JSON to our script, or as a page to everyone else."""
-    if request.url.path.startswith(("/passkeys/", "/uploads/")):
+    path = request.url.path
+    if path.startswith(("/passkeys/", "/uploads/")) or path == "/band/logo/remove":
         return JSONResponse({"error": message}, status, headers)
     return templates.TemplateResponse(
         request, "error.html", {"message": message}, status, headers

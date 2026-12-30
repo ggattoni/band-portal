@@ -1,8 +1,4 @@
 // Uploads: one request per file, so each has its own progress and can be retried.
-const ALIASES = {
-  vox: "Vocals", vocal: "Vocals", voice: "Vocals", gtr: "Guitar", drum: "Drums",
-  piano: "Keyboards", keys: "Keyboards", synth: "Keyboards", sax: "Saxophone",
-};
 const INACTIVITY_MS = 120_000;
 const words = (text) => text.normalize().toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
 
@@ -17,7 +13,7 @@ for (const form of document.querySelectorAll("[data-upload]")) {
   const cancel = document.createElement("button");
   cancel.type = "button";
   cancel.className = "btn";
-  cancel.textContent = "Cancel upload";
+  cancel.textContent = _("Cancel upload");
   cancel.hidden = true;
   button.after(cancel);
   const alert = form.querySelector("[role=alert]");
@@ -33,7 +29,7 @@ for (const form of document.querySelectorAll("[data-upload]")) {
     active?.abort();
   });
 
-  const known = instruments.map((one) => [words(one), one]).concat(Object.entries(ALIASES));
+  const known = Object.entries(instruments).map(([word, one]) => [words(word), one]);
   known.sort((a, b) => b[0].length - a[0].length); // "acoustic guitar" before "guitar"
   const guessInstrument = (name) => {
     const text = ` ${words(name)} `;
@@ -74,7 +70,7 @@ for (const form of document.querySelectorAll("[data-upload]")) {
     if (row.tooLarge) {
       kind.value = "";
       item.querySelector("[data-for=kind]").hidden = true;
-      say(`This file is too large. The limit is ${Math.floor(max / 1048576)} MB.`);
+      say(_("This file is too large. The limit is {size} MB.", { size: Math.floor(max / 1048576) }));
     } else if (old) {
       [kind.value, instrument.value, label.value] = [old.kind, old.instrument, old.label];
       item.querySelector("[data-for=kind]").hidden = true;
@@ -138,11 +134,11 @@ for (const form of document.querySelectorAll("[data-upload]")) {
     active = request;
     try {
       await new Promise((resolve, reject) => {
-        const timeout = () => reject(new Error("Upload timed out. Try again."));
+        const timeout = () => reject(new Error(_("Upload timed out. Try again.")));
         request.addEventListener("load", resolve);
-        request.addEventListener("error", () => reject(new Error("The connection was lost. Try again.")));
+        request.addEventListener("error", () => reject(new Error(_("The connection was lost. Try again."))));
         request.addEventListener("timeout", timeout);
-        request.addEventListener("abort", () => timedOut ? timeout() : reject(new Error("Upload cancelled.")));
+        request.addEventListener("abort", () => timedOut ? timeout() : reject(new Error(_("Upload cancelled."))));
         resetTimer();
         request.send(row.file);
       });
@@ -151,9 +147,9 @@ for (const form of document.querySelectorAll("[data-upload]")) {
       active = null;
     }
     if (request.responseURL && new URL(request.responseURL).pathname === "/login") {
-      throw new Error("You were signed out. Sign in again in another tab, then upload.");
+      throw new Error(_("You were signed out. Sign in again in another tab, then upload."));
     }
-    let message = "That didn't work. Try again.";
+    let message = _("That didn't work. Try again.");
     try {
       const result = JSON.parse(request.responseText);
       if (request.status === 200 && result.id) return result.id;
@@ -178,7 +174,7 @@ for (const form of document.querySelectorAll("[data-upload]")) {
     if (busy || !batch.length || (old && batch.length !== 1)) return;
     const references = batch.filter((row) => row.kind.value === "reference");
     if (references.length > 1) { // each would replace the one before
-      alert.textContent = "A song has only one reference track. Choose something else for the others, or remove them.";
+      alert.textContent = _("A song has only one reference track. Choose something else for the others, or remove them.");
       alert.hidden = false;
       references[1].kind.focus();
       return;
@@ -204,7 +200,7 @@ for (const form of document.querySelectorAll("[data-upload]")) {
           form.dataset.referenceVersion = String(Number(form.dataset.referenceVersion) + 1);
           for (const other of rows) other.show();
         }
-        row.item.replaceChildren(`${row.file.name}: added`);
+        row.item.replaceChildren(_("{name}: added", { name: row.file.name }));
       }
     } finally {
       busy = false;
@@ -215,8 +211,8 @@ for (const form of document.querySelectorAll("[data-upload]")) {
       return;
     }
     const count = pending().length;
-    alert.textContent = cancelled ? "Upload cancelled. Upload again to retry the remaining files."
-      : count === 1 ? "One file wasn't added." : `${count} files weren't added.`;
+    alert.textContent = cancelled ? _("Upload cancelled. Upload again to retry the remaining files.")
+      : count === 1 ? _("One file wasn't added.") : _("{count} files weren't added.", { count });
     alert.hidden = !count;
   });
 

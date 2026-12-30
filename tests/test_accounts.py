@@ -51,7 +51,7 @@ def test_a_link_used_twice_at_once_works_once(config, db) -> None:
     def join(name: str) -> None:
         mine = connect(config.database)
         try:
-            results.append(bool(accounts.use_link(mine, token, name, PASSWORD)))
+            results.append(bool(accounts.use_link(mine, token, name, PASSWORD, "Band")))
         except PortalError:
             results.append(False)
         finally:
@@ -218,7 +218,7 @@ def test_links_follow_the_port_unless_an_address_is_set(
     assert link, result.output
     assert started["port"] == 9000
     browser = TestClient(started["app"], base_url=origin, headers={"origin": origin})
-    form = {"username": "anna", "password": PASSWORD}
+    form = {"username": "anna", "password": PASSWORD, "band_name": "The Tides"}
     assert browser.get(link[0]).status_code == 200
     assert browser.post(link[0], data=form).status_code == 200
 

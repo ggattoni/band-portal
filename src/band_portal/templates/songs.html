@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% block title %}{{ stage | capitalize }} songs{% endblock %}
+{% block title %}{% trans stage=stage | label %}Songs: {{ stage }}{% endtrans %}{% endblock %}
 {% block width %}max-w-5xl{% endblock %}
 {% block main %}
 <div class="flex items-center justify-between gap-3">
-  <h1 class="text-3xl font-bold">Songs</h1>
-  <a class="btn btn-main" href="/songs/new{% if me.can_manage and stage != "proposed" %}?stage={{ stage }}{% endif %}">{% if me.can_manage %}Add{% else %}Propose{% endif %} a song</a>
+  <h1 class="text-3xl font-bold">{{ _("Songs") }}</h1>
+  <a class="btn btn-main" href="/songs/new{% if me.can_manage and stage != "proposed" %}?stage={{ stage }}{% endif %}">{{ _("Add a song") if me.can_manage else _("Propose a song") }}</a>
 </div>
-<nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="Stages">
+<nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="{{ _("Stages") }}">
   {% for name, count in counts.items() %}
-  <a class="pill" href="/songs?stage={{ name }}" {% if name == stage %}aria-current="page"{% endif %}>{{ name | capitalize }} {{ count }}</a>
+  <a class="pill" href="/songs?stage={{ name }}" {% if name == stage %}aria-current="page"{% endif %}>{{ name | label }} {{ count }}</a>
   {% endfor %}
 </nav>
 {% if shown %}
@@ -20,12 +20,12 @@
       {{ parts.cover(song, "mb-2 w-full rounded-2xl") }}
       <span class="block leading-tight font-semibold">{{ song.title }}</span>
       {% if song.artist %}<span class="hint block">{{ song.artist }}</span>{% endif %}
-      {% if song.id in to_vote %}<span class="block text-sm text-accent">Needs your vote</span>{% endif %}
+      {% if song.id in to_vote %}<span class="block text-sm text-accent">{{ _("Needs your vote") }}</span>{% endif %}
     </a>
   </li>
   {% endfor %}
 </ul>
 {% else %}
-<p class="text-muted">No songs in {{ stage | capitalize }}.</p>
+<p class="text-muted">{% trans stage=stage | label %}No songs in {{ stage }}.{% endtrans %}</p>
 {% endif %}
 {% endblock %}

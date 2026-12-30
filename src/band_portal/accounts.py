@@ -6,11 +6,14 @@ import secrets
 import sqlite3
 import time
 from dataclasses import dataclass
+from functools import cache
 from typing import Literal
 
 from band_portal import passwords, throttle
 from band_portal.db import transaction
 from band_portal.errors import PortalError
+from band_portal.i18n import LANGUAGES, N_, in_every_language, ngettext
+from band_portal.i18n import gettext as _
 from band_portal.text import form_length
 
 HOUR = 60 * 60
@@ -26,18 +29,41 @@ MAX_INSTRUMENTS = 20
 MAX_INSTRUMENT = 40
 
 INSTRUMENTS = (
-    "Vocals",
-    "Guitar",
-    "Acoustic guitar",
-    "Bass",
-    "Drums",
-    "Percussion",
-    "Keyboards",
-    "Violin",
-    "Saxophone",
-    "Trumpet",
-    "Trombone",
+    N_("Vocals"),
+    N_("Guitar"),
+    N_("Acoustic guitar"),
+    N_("Bass"),
+    N_("Drums"),
+    N_("Percussion"),
+    N_("Keyboards"),
+    N_("Violin"),
+    N_("Saxophone"),
+    N_("Trumpet"),
+    N_("Trombone"),
 )
+
+
+@cache
+def _spellings() -> dict[str, str]:
+    return {
+        spelling.casefold(): name
+        for name in INSTRUMENTS
+        for spelling in in_every_language(name)
+    }
+
+
+def stored_instrument(name: str) -> str:
+    """Return how an instrument is stored, so that members can share it.
+
+    The usual ones are stored in English, whatever language they are typed in.
+    """
+    return _spellings().get(name.casefold(), name)
+
+
+def shown_instrument(name: str) -> str:
+    """Return an instrument in the language of the request."""
+    return _(name) if name in INSTRUMENTS else name
+
 
 type Method = Literal["password", "passkey"]
 
@@ -54,6 +80,7 @@ class CurrentMember:
     token_hash: bytes
     method: Method
     authenticated_at: int
+    language: str | None  # None follows the browser
 
     @property
     def can_manage(self) -> bool:
@@ -61,7 +88,7 @@ class CurrentMember:
         return self.is_admin and self.method == "passkey"
 
 
-LINK_GONE = "This link has expired or was already used. Ask an admin for a new one."
+LINK_GONE = N_("This link has expired or was already used. Ask an admin for a new one.")
 
 
 def digest(token: str) -> bytes:
@@ -109,19 +136,23 @@ def find_link(db: sqlite3.Connection, token: str) -> sqlite3.Row:
         (digest(token), int(time.time())),
     ).fetchone()
     if link is None:
-        raise PortalError(LINK_GONE, 410)
+        raise PortalError(_(LINK_GONE), 410)
     return link
 
 
-def use_link(db: sqlite3.Connection, token: str, username: str, password: str) -> str:
+def use_link(
+    db: sqlite3.Connection, token: str, username: str, password: str, band_name: str
+) -> str:
     """Spend a link: create the account or set the new password, then sign in."""
     link = find_link(db, token)
     if link["kind"] == "reset":
         username = link["username"]
     elif len(username) > MAX_USERNAME or not USERNAME.fullmatch(username):
         raise PortalError(
-            f"Use 2 to {MAX_USERNAME} letters, numbers, dots, dashes or underscores,"
-            " starting with a letter or number."
+            _(
+                "Use 2 to {limit} letters, numbers, dots, dashes or underscores,"
+                " starting with a letter or number."
+            ).format(limit=MAX_USERNAME)
         )
     if problem := passwords.problem(password, username):
         raise PortalError(problem)
@@ -132,7 +163,7 @@ def use_link(db: sqlite3.Connection, token: str, username: str, password: str) -
             "DELETE FROM links WHERE id = ? AND expires_at > ?", (link["id"], now)
         )
         if spent.rowcount != 1:
-            raise PortalError(LINK_GONE, 410)
+            raise PortalError(_(LINK_GONE), 410)
         if link["kind"] == "reset":
             member_id = link["member_id"]
             db.execute(
@@ -148,7 +179,7 @@ def use_link(db: sqlite3.Connection, token: str, username: str, password: str) -
                 link["kind"] == "setup"
                 and db.execute("SELECT 1 FROM members").fetchone()
             ):
-                raise PortalError(LINK_GONE, 410)
+                raise PortalError(_(LINK_GONE), 410)
             try:
                 member_id = db.execute(
                     "INSERT INTO members (username, password_hash, passkey_handle,"
@@ -162,7 +193,9 @@ def use_link(db: sqlite3.Connection, token: str, username: str, password: str) -
                     ),
                 ).fetchone()[0]
             except sqlite3.IntegrityError as error:
-                raise PortalError("That username is taken.") from error
+                raise PortalError(_("That username is taken.")) from error
+            if link["kind"] == "setup":
+                db.execute("UPDATE band SET name = ?", (band_name,))
         return _new_session(db, member_id, "password")
 
 
@@ -199,7 +232,7 @@ def session_by_hash(db: sqlite3.Connection, token_hash: bytes) -> CurrentMember 
     """Look up a session again without keeping the original cookie."""
     row = db.execute(
         "SELECT members.id, username, is_admin, passkey_handle, token_hash, method,"
-        " authenticated_at, (SELECT count(*) FROM passkeys"
+        " authenticated_at, language, (SELECT count(*) FROM passkeys"
         " WHERE member_id = members.id) AS passkey_count"
         " FROM sessions JOIN members ON members.id = member_id"
         " WHERE token_hash = ? AND expires_at > ? AND is_active",
@@ -216,6 +249,7 @@ def session_by_hash(db: sqlite3.Connection, token_hash: bytes) -> CurrentMember 
         token_hash=row["token_hash"],
         method=row["method"],
         authenticated_at=row["authenticated_at"],
+        language=row["language"],
     )
 
 
@@ -234,20 +268,26 @@ def log_in(db: sqlite3.Connection, username: str, password: str, address: str) -
     limits = throttle.keys(username, address)
     if wait := throttle.begin(db, limits):
         minutes = -(-wait // 60)
-        unit = "minute" if minutes == 1 else "minutes"
-        raise PortalError(f"Too many attempts. Try again in {minutes} {unit}.", 429)
+        raise PortalError(
+            ngettext(
+                "Too many attempts. Try again in {count} minute.",
+                "Too many attempts. Try again in {count} minutes.",
+                minutes,
+            ).format(count=minutes),
+            429,
+        )
     query = "SELECT * FROM members WHERE username = ? AND is_active"
     member = db.execute(query, (username,)).fetchone()
     if not passwords.verify(member and member["password_hash"], password):
-        raise PortalError("Wrong username or password.", 401)
+        raise PortalError(_("Wrong username or password."), 401)
     throttle.succeeded(db, limits)
     with transaction(db):
         # Read again: the password or role may have changed while we checked.
         current = db.execute(query, (username,)).fetchone()
         if not current or current["password_hash"] != member["password_hash"]:
-            raise PortalError("Wrong username or password.", 401)
+            raise PortalError(_("Wrong username or password."), 401)
         if current["is_admin"] and _has_passkey(db, current["id"]):
-            raise PortalError("Admins sign in with their passkey.", 403)
+            raise PortalError(_("Admins sign in with their passkey."), 403)
         return _new_session(db, current["id"], "password")
 
 
@@ -277,7 +317,7 @@ def change_password(
             "SELECT 1 FROM sessions WHERE token_hash = ?", (session.token_hash,)
         )
         if not alive.fetchone():
-            raise PortalError("Sign in again to change your password.", 401)
+            raise PortalError(_("Sign in again to change your password."), 401)
         db.execute(
             "UPDATE members SET password_hash = ? WHERE id = ?",
             (password_hash, session.id),
@@ -301,15 +341,21 @@ def set_instruments(
 ) -> None:
     """Replace what a member plays. `other` is a comma-separated list."""
     names = [name for name in chosen if name in INSTRUMENTS]
-    names += [" ".join(name.split()) for name in other.split(",") if name.strip()]
+    names += [
+        stored_instrument(" ".join(name.split()))
+        for name in other.split(",")
+        if name.strip()
+    ]
     # Drop repeats, keeping the first spelling. SQLite only ignores case in ASCII.
     names = list({name.casefold(): name for name in reversed(names)}.values())
     if len(names) > MAX_INSTRUMENTS or any(
         form_length(n) > MAX_INSTRUMENT for n in names
     ):
         raise PortalError(
-            f"Use at most {MAX_INSTRUMENTS} different instruments"
-            f" of up to {MAX_INSTRUMENT} characters each."
+            _(
+                "Use at most {count} different instruments"
+                " of up to {limit} characters each."
+            ).format(count=MAX_INSTRUMENTS, limit=MAX_INSTRUMENT)
         )
     with transaction(db):
         db.execute("DELETE FROM member_instruments WHERE member_id = ?", (member_id,))
@@ -319,25 +365,32 @@ def set_instruments(
         )
 
 
+def set_language(db: sqlite3.Connection, member_id: int, language: str) -> None:
+    """Choose the language a member sees everywhere they sign in."""
+    if language not in LANGUAGES:
+        raise PortalError(_("Choose one of the languages."))
+    db.execute("UPDATE members SET language = ? WHERE id = ?", (language, member_id))
+
+
 # What admins do
 
 
-def _check_admin(db: sqlite3.Connection, admin_id: int) -> None:
+def check_admin(db: sqlite3.Connection, admin_id: int) -> None:
     """Check again under the write lock, in case the role was just removed."""
     row = db.execute(
         "SELECT 1 FROM members WHERE id = ? AND is_admin AND is_active", (admin_id,)
     )
     if not row.fetchone():
-        raise PortalError("Only admins can do that.", 403)
+        raise PortalError(_("Only admins can do that."), 403)
 
 
 def _target(db: sqlite3.Connection, admin_id: int, member_id: int) -> sqlite3.Row:
-    _check_admin(db, admin_id)
+    check_admin(db, admin_id)
     if admin_id == member_id:  # also guarantees that an admin always remains
-        raise PortalError("You can't do that to your own account.")
+        raise PortalError(_("You can't do that to your own account."))
     member = db.execute("SELECT * FROM members WHERE id = ?", (member_id,)).fetchone()
     if member is None:
-        raise PortalError("That member doesn't exist.", 404)
+        raise PortalError(_("That member doesn't exist."), 404)
     return member
 
 
@@ -363,21 +416,23 @@ def clean_label(label: str) -> str:
     """Tidy the optional name of an invite or passkey."""
     label = " ".join(label.split())
     if form_length(label) > MAX_LABEL:
-        raise PortalError(f"Use at most {MAX_LABEL} characters for the name.")
+        raise PortalError(
+            _("Use at most {limit} characters for the name.").format(limit=MAX_LABEL)
+        )
     return label
 
 
 def invite(db: sqlite3.Connection, admin_id: int, label: str = "") -> str:
     """Create a one-time invite. Only admins see the label, to tell invites apart."""
     with transaction(db):
-        _check_admin(db, admin_id)
+        check_admin(db, admin_id)
         return _new_link(db, "invite", created_by=admin_id, label=label)
 
 
 def cancel_invite(db: sqlite3.Connection, admin_id: int, link_id: int) -> None:
     """Make an unused invite stop working."""
     with transaction(db):
-        _check_admin(db, admin_id)
+        check_admin(db, admin_id)
         db.execute("DELETE FROM links WHERE id = ? AND kind = 'invite'", (link_id,))
 
 
@@ -400,7 +455,7 @@ def reset_link(db: sqlite3.Connection, admin_id: int, member_id: int) -> str:
         member = _target(db, admin_id, member_id)
         if member["is_admin"] or not member["is_active"]:
             raise PortalError(
-                "Reset links are for active members. Reset an admin on the server."
+                _("Reset links are for active members. Reset an admin on the server.")
             )
         _lock(db, member_id, unusable_hash)
         return _new_link(db, "reset", member_id, admin_id)
@@ -440,6 +495,9 @@ def reset_from_server(db: sqlite3.Connection, username: str) -> str:
             "SELECT id FROM members WHERE username = ? AND is_active", (username,)
         ).fetchone()
         if member is None:
-            raise PortalError(f"No active member is called {username}.", 404)
+            raise PortalError(
+                _("No active member is called {username}.").format(username=username),
+                404,
+            )
         _lock(db, member["id"], unusable_hash)
         return _new_link(db, "reset", member["id"])

@@ -13,7 +13,8 @@ Band Portal is a self-hosted web portal for one band. Members propose songs, vot
 
 ### Look
 
-- Dark slate with one accent color, set in Instrument Sans.
+- Dark slate with one accent color, which the Band chooses, set in Instrument Sans.
+- The current tab is underlined so it stands out even when the accent matches the other tabs.
 - Home and the Song page put the Member's own parts first.
 - The Songs screen has a row of Stage buttons above a grid of covers, so every Stage is one tap away.
 
@@ -21,7 +22,7 @@ Band Portal is a self-hosted web portal for one band. Members propose songs, vot
 
 - On first start, the container log shows a one-time setup link that creates the first Admin.
 - Admins invite Members with a one-time link, and can note who it is for. The Member picks a username and password. Password resets use the same kind of link, so no email server is needed.
-- Each Member can set several Instruments and chooses English or Italian. The first choice follows the browser.
+- Each Member can set several Instruments and chooses English or Italian. Until they choose, and on pages that work without signing in, the portal follows the browser.
 
 ### Login security
 
@@ -70,14 +71,25 @@ The login page may be reachable from the public internet, so login is designed f
 
 ### Band identity
 
-- Admins set the Band's name, logo and accent color at first setup and in Settings.
-- The accent is adjusted when text on it would be hard to read.
-- The name and logo are visible on the public login page.
+- The first Admin names the Band while creating their account. Admins can change the name, logo and accent color later, from their Account page. If another Admin changed the name or color meanwhile, the portal says so instead of overwriting it.
+- The accent is lightened when text in it would be hard to read. The form keeps the color as it was chosen.
+- The logo can be a PNG, JPEG or WebP picture. The browser shrinks it and turns it into a small PNG before sending it. The server checks the PNG and saves only its pixels, without hidden data such as where a photo was taken.
+- Replacing or removing the logo requires JavaScript and takes effect immediately without discarding edits to the name or color. The name and color can still be saved without JavaScript.
+- Retrying a logo change after a lost reply succeeds if the logo already matches the request. If another logo has taken its place, the Admin must reload before replacing it.
+- If a logo request takes longer than 30 seconds or needs a new sign-in, the form stays open. The Admin can sign in again in another tab and retry.
+- The name and logo are visible to everyone who can open the login page. The logo is also the page's icon.
+
+### Languages
+
+- Everything the portal writes is in English or Italian, including dates, sizes and reasons for refusing something. What Members write is never translated, and neither are YouTube's own reasons for a failed download.
+- The downloader records which reasons came from YouTube. For older failures without that information, the portal recognizes its own former messages and keeps the original size limit when translating them.
+- The usual Instruments are stored the same way whichever language they are typed in, so a Stem added as “Chitarra” is among the parts of a Member who plays “Guitar”. Upgrading also merges these spellings for existing Members and updates existing parts. Other Instruments are kept as typed.
+- The server's log and commands are in English.
 
 ## Technology
 
 - Python 3.12, FastAPI and Jinja2, with a little plain JavaScript and Tailwind built by its standalone CLI. No Node toolchain.
-- gettext translations.
+- gettext translations, read from a text file with Babel, which also writes dates and numbers. A test fails when a text has no translation.
 - Dates use one time zone for the whole Band, set by the host, so everyone sees the same day.
 - One container with SQLite. See [ADR 0001](adr/0001-single-container-with-sqlite.md).
 - Uploads are written straight to disk, and only once the Member is known to be signed in. One thread handles downloads, while another empties the trash and makes backups independently. yt-dlp runs as a separate process and only ever gets the id of a video, never the text of a link.

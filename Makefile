@@ -1,4 +1,4 @@
-.PHONY: css dist serve verify fix lint lint-workflows format format-check type-check install test test-cov test-matrix test-matrix-cov pysentry docs docs-serve
+.PHONY: css dist serve verify fix lint lint-workflows format format-check type-check install test test-cov test-matrix test-matrix-cov texts pysentry docs docs-serve
 
 # Verify - check everything without making changes
 verify: lint format-check type-check lint-workflows
@@ -28,6 +28,12 @@ lint-workflows:
 # Build the stylesheet
 css:
 	uv run tools/build_css.py
+
+# Collect the texts to translate. Then fill in what is empty in the .po files.
+texts:
+	mkdir -p .cache
+	uv run pybabel extract -F babel.cfg -k N_ --add-location=file -o .cache/texts.pot src/band_portal
+	uv run pybabel update -N --ignore-obsolete --no-wrap -l it -i .cache/texts.pot -o src/band_portal/locales/it.po
 
 # Build the source archive and wheel into dist/
 dist:

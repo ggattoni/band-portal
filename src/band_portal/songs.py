@@ -9,6 +9,7 @@ from typing import Literal, get_args
 from band_portal.accounts import CurrentMember
 from band_portal.db import transaction
 from band_portal.errors import PortalError
+from band_portal.i18n import gettext as _
 from band_portal.text import form_length
 
 type Stage = Literal[
@@ -81,7 +82,7 @@ def find(db: sqlite3.Connection, song_id: int) -> Song:
     """Return a song."""
     row = db.execute(f"{SONG} WHERE songs.id = ?", (song_id,)).fetchone()
     if row is None:
-        raise PortalError("This song doesn't exist.", 404)
+        raise PortalError(_("This song doesn't exist."), 404)
     return Song(**row)
 
 
@@ -174,11 +175,13 @@ def _check_similar(db: sqlite3.Connection, title: str, *accepted: str) -> None:
 def _clean_details(title: str, artist: str) -> tuple[str, str]:
     title, artist = " ".join(title.split()), " ".join(artist.split())
     if not title:
-        raise PortalError("Give the song a title.")
+        raise PortalError(_("Give the song a title."))
     if form_length(title) > MAX_TITLE or form_length(artist) > MAX_ARTIST:
         raise PortalError(
-            f"Use at most {MAX_TITLE} characters for the title"
-            f" and {MAX_ARTIST} for the artist."
+            _(
+                "Use at most {title} characters for the title"
+                " and {artist} for the artist."
+            ).format(title=MAX_TITLE, artist=MAX_ARTIST)
         )
     return title, artist
 
@@ -199,7 +202,7 @@ def add(
     """
     title, artist = _clean_details(title, artist)
     if stage != "proposed" and not member.can_manage:
-        raise PortalError("Only admins can add a song in another stage.", 403)
+        raise PortalError(_("Only admins can add a song in another stage."), 403)
     with transaction(db):
         _check_similar(db, title, warned)
         song_id = db.execute(
@@ -237,8 +240,10 @@ def edit(
             return
         if song.details_version != version:
             raise PortalError(
-                "Someone changed this song while you were editing. The title and"
-                " artist above are the new ones. Yours aren't saved yet.",
+                _(
+                    "Someone changed this song while you were editing. The title and"
+                    " artist above are the new ones. Yours aren't saved yet."
+                ),
                 409,
             )
         _check_similar(db, title, song.title, warned)
@@ -271,7 +276,7 @@ def vote(
     """Vote on a proposal, or change an earlier vote."""
     with transaction(db):
         if find(db, song_id).stage != "proposed":
-            raise PortalError("This song is no longer open for votes.", 409)
+            raise PortalError(_("This song is no longer open for votes."), 409)
         db.execute(
             "INSERT INTO votes VALUES (?, ?, ?)"
             " ON CONFLICT DO UPDATE SET choice = excluded.choice",
@@ -283,7 +288,9 @@ def _clean_note(note: str) -> str:
     """Keep a note as typed, since chords depend on spaces. Blank means no note."""
     note = note.replace("\r\n", "\n") if note.strip() else ""  # forms send \r\n
     if form_length(note) > MAX_NOTE:
-        raise PortalError(f"Use at most {MAX_NOTE} characters for a note.")
+        raise PortalError(
+            _("Use at most {limit} characters for a note.").format(limit=MAX_NOTE)
+        )
     return note
 
 
@@ -302,8 +309,11 @@ def save_shared_note(
             return
         if song.note_version != version:
             raise PortalError(
-                f"{song.note_by} changed the shared note while you were writing."
-                " Yours isn't saved yet. Combine the two in your text, then save it.",
+                _(
+                    "{member} changed the shared note while you were writing."
+                    " Yours isn't saved yet. Combine the two in your text,"
+                    " then save it."
+                ).format(member=song.note_by),
                 409,
             )
         db.execute(

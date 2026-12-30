@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% set titles = {"setup": "Create the first admin", "invite": "Join your band", "reset": "Set a new password"} %}
+{% set titles = {"setup": _("Set up the portal"), "invite": _("Join %(band)s", band=band.name), "reset": _("Set a new password")} %}
 {% block title %}{{ titles[link.kind] }}{% endblock %}
 {% block main %}
+{% if link.kind != "setup" %}{{ parts.identity(band) }}{% endif %}
 <h1 class="pt-8 text-3xl font-bold">{{ titles[link.kind] }}</h1>
 {% if link.kind == "reset" %}
-<p class="text-muted">For <strong class="text-ink">{{ link.username }}</strong>. Your old passkeys no longer work. You can add them again afterwards.</p>
+<p class="text-muted">{% trans name=link.username %}For <strong class="text-ink">{{ name }}</strong>. Your old passkeys no longer work. You can add them again afterwards.{% endtrans %}</p>
 {% endif %}
 {{ parts.alert(error) }}
 <form class="stack" method="post">
   {% if link.kind == "reset" %}
   <input type="text" value="{{ link.username }}" autocomplete="username" readonly hidden>
   {% else %}
+  {% if link.kind == "setup" %}
+  {{ parts.band_name_field(band_name) }}
+  <p class="text-muted">{{ _("Your own account, as the first admin:") }}</p>
+  {% endif %}
   {{ parts.username_field(username) }}
   {% endif %}
   {{ parts.new_password() }}
-  <button class="btn btn-main">{% if link.kind == "reset" %}Save password{% else %}Create account{% endif %}</button>
+  <button class="btn btn-main">{% if link.kind == "reset" %}{{ _("Save password") }}{% else %}{{ _("Create account") }}{% endif %}</button>
 </form>
 {% endblock %}

@@ -31,7 +31,7 @@ docker run -d --name band-portal -p 127.0.0.1:8000:8000 -v band-portal:/data -e 
 docker logs band-portal
 ```
 
-Open the link from the log to create the first Admin, then add a passkey. The link works once, for 24 hours. Restart the container to get a new one.
+Open the link from the log to name the band and create the first Admin, then add a passkey. The link works once, for 24 hours. Restart the container to get a new one.
 
 ## YouTube downloads
 
@@ -51,11 +51,11 @@ docker exec band-portal band_portal reset-login USERNAME
 
 Everything is on the `/data` volume:
 
-- `band-portal.db` is the SQLite database. While the portal runs there can also be files ending in `-wal` and `-shm` next to it. They belong to the database, so never delete them or copy the database without them.
+- `band-portal.db` is the SQLite database, which also holds the band's logo. While the portal runs there can also be files ending in `-wal` and `-shm` next to it. They belong to the database, so never delete them or copy the database without them.
 - `files/` holds the uploaded and downloaded files, unchanged but under random names. Their real names are in the database, so neither is useful without the other.
 - `backups/` holds nightly copies of the database.
 
-**Lasting data** stays until someone changes or removes it: Members with their Instruments and roles, password hashes, passkeys with their names, and Songs with their moves, Votes, notes, YouTube links and files. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
+**Lasting data** stays until someone changes or removes it: the band's name, logo and color, Members with their Instruments, language and roles, password hashes, passkeys with their names, and Songs with their moves, Votes, notes, YouTube links and files. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
 
 **Temporary data** only matters for a while:
 

@@ -1,17 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>{% block title %}{% endblock %} · Band Portal</title>
+<title>{% block title %}{% endblock %} · {{ band.name }}</title>
 <link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/accent/{{ (band.accent | accent)[1:] }}.css">
+{% if band.logo %}<link rel="icon" href="/logo/{{ band.logo }}.png">
+<link rel="apple-touch-icon" href="/logo/{{ band.logo }}.png">
+{% endif %}<script type="application/json" id="texts">{{ script_texts | tojson }}</script>
 <script src="/static/app.js" defer></script>
 {% block head %}{% endblock %}
 </head>
 <body class="min-h-dvh bg-page font-sans text-ink">
+{% set section = "/account" if request.url.path == "/band" else request.url.path %}
 {% macro tab(href, name, icon) %}
-<a class="tab" href="{{ href }}" {% if request.url.path == href or (href != "/" and request.url.path.startswith(href + "/")) %}aria-current="page"{% endif %}>
+<a class="tab" href="{{ href }}" {% if section == href or (href != "/" and section.startswith(href + "/")) %}aria-current="page"{% endif %}>
   <svg class="size-6" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ icon }}"/></svg>
   <span>{{ name }}{{ caller() if caller }}</span>
 </a>
@@ -20,12 +25,12 @@
 {% block main %}{% endblock %}
 </main>
 {% if me %}
-<nav class="fixed inset-x-0 bottom-0 bg-bar pb-[env(safe-area-inset-bottom)]" aria-label="Main">
+<nav class="fixed inset-x-0 bottom-0 bg-bar pb-[env(safe-area-inset-bottom)]" aria-label="{{ _("Main menu") }}">
   <div class="mx-auto flex max-w-xl">
-    {{ tab("/", "Home", "M4 11l8-7 8 7v9h-5v-6H9v6H4z") }}
-    {% call tab("/songs", "Songs", "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z") %}{% if votes_waiting %} <span class="rounded-full bg-accent px-1.5 text-on-accent">{{ votes_waiting }}<span class="sr-only"> waiting for your vote</span></span>{% endif %}{% endcall %}
-    {{ tab("/account", "Account", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0") }}
-    {% if me.is_admin %}{{ tab("/members", "Members", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5") }}{% endif %}
+    {{ tab("/", _("Home"), "M4 11l8-7 8 7v9h-5v-6H9v6H4z") }}
+    {% call tab("/songs", _("Songs"), "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z") %}{% if votes_waiting %} <span class="rounded-full bg-accent px-1.5 text-on-accent">{{ votes_waiting }}<span class="sr-only"> {{ _("waiting for your vote") }}</span></span>{% endif %}{% endcall %}
+    {{ tab("/account", _("Account"), "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0") }}
+    {% if me.is_admin %}{{ tab("/members", _("Members"), "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 7M18 14.5a7 7 0 0 1 4 6.5") }}{% endif %}
   </div>
 </nav>
 {% endif %}

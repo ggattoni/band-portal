@@ -35,7 +35,12 @@ class Browser(TestClient):
 
     def join(self, token: str, username: str = "", password: str = PASSWORD):
         return self.post(
-            f"/link/{token}", data={"username": username, "password": password}
+            f"/link/{token}",
+            data={
+                "username": username,
+                "password": password,
+                "band_name": "The Tides",  # only the first link asks for it
+            },
         )
 
     def log_in(self, username: str, password: str = PASSWORD):

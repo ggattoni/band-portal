@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% block title %}Members{% endblock %}
+{% block title %}{{ _("Members") }}{% endblock %}
 {% macro toggle(member, action, value, label, question) %}
 <form method="post" action="/members/{{ member.id }}/{{ action }}" data-confirm="{{ question }}">
   <input type="hidden" name="value" value="{{ value }}">
@@ -8,37 +8,37 @@
 </form>
 {% endmacro %}
 {% block main %}
-<h1 class="text-3xl font-bold">Members</h1>
+<h1 class="text-3xl font-bold">{{ _("Members") }}</h1>
 {{ parts.alert(error, notice) }}
 {% if new_link %}
 <section class="card outline-2 outline-accent" role="status">
-  <h2>{% if new_link.reset %}Reset link{% else %}Invite link{% if new_link.label %} for {{ new_link.label }}{% endif %}{% endif %}</h2>
-  <p class="text-muted">Send it privately to one person. It works once, for {% if new_link.reset %}24 hours{% else %}7 days{% endif %}, and you won't see it again.</p>
-  <label class="field">Link <input value="{{ new_link.url }}" readonly data-copy-source></label>
-  <button class="btn btn-main" type="button" data-copy>Copy link</button>
+  <h2>{% if new_link.reset %}{{ _("Reset link") }}{% elif new_link.label %}{% trans label=new_link.label %}Invite link for {{ label }}{% endtrans %}{% else %}{{ _("Invite link") }}{% endif %}</h2>
+  <p class="text-muted">{% if new_link.reset %}{{ _("Send it privately to one person. It works once, for 24 hours, and you won't see it again.") }}{% else %}{{ _("Send it privately to one person. It works once, for 7 days, and you won't see it again.") }}{% endif %}</p>
+  <label class="field">{{ _("Link") }} <input value="{{ new_link.url }}" readonly data-copy-source></label>
+  <button class="btn btn-main" type="button" data-copy>{{ _("Copy link") }}</button>
 </section>
 {% endif %}
 {% if fresh %}
 <form class="card" method="post" action="/members/invite">
-  <label class="field">Who is the invite for? (optional)
+  <label class="field">{{ _("Who is the invite for? (optional)") }}
     <input name="label" value="{{ typed_label }}" maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off" aria-describedby="label-help">
   </label>
-  <p id="label-help" class="hint">For example "Marco, bass". Only admins see it, to tell invites apart.</p>
-  <button class="btn {% if not new_link %}btn-main{% endif %}">Invite a member</button>
+  <p id="label-help" class="hint">{% trans %}For example “Marco, bass”. Only admins see it, to tell invites apart.{% endtrans %}</p>
+  <button class="btn {% if not new_link %}btn-main{% endif %}">{{ _("Invite a member") }}</button>
 </form>
 {% else %}
-<section class="card">{{ parts.confirm("/members", "invite or change members") }}</section>
+<section class="card">{{ parts.confirm("/members", _("To invite or change members, first confirm it's you.")) }}</section>
 {% endif %}
 
 {% if invites %}
 <section class="card">
-  <h2>Unused invites</h2>
+  <h2>{{ _("Unused invites") }}</h2>
   {% for invite in invites %}
   <div class="flex items-center justify-between gap-3">
-    <div class="min-w-0 wrap-break-word">{{ invite.label or "No name" }}
-      <p class="hint">Created {{ invite.created_at | day }}, expires {{ invite.expires_at | day }}</p>
+    <div class="min-w-0 wrap-break-word">{{ invite.label or _("No name") }}
+      <p class="hint">{% trans day=invite.created_at | day, end=invite.expires_at | day %}Created {{ day }}, expires {{ end }}{% endtrans %}</p>
     </div>
-    {% if fresh %}<form method="post" action="/members/invites/{{ invite.id }}/cancel"><button class="btn" aria-label="Cancel invite{% if invite.label %} for {{ invite.label }}{% endif %}">Cancel</button></form>{% endif %}
+    {% if fresh %}<form method="post" action="/members/invites/{{ invite.id }}/cancel"><button class="btn" aria-label="{% if invite.label %}{{ _("Cancel invite for %(label)s", label=invite.label) }}{% else %}{{ _("Cancel invite") }}{% endif %}">{{ _("Cancel") }}</button></form>{% endif %}
   </div>
   {% endfor %}
 </section>
@@ -48,20 +48,20 @@
 <section class="card">
   <div>
     <h2>{{ member.username }}</h2>
-    <p class="hint">{% if not member.is_active %}Blocked{% elif member.is_admin %}Admin{% else %}Member{% endif %}{% if member.id == me.id %} (you){% endif %}{% if member.plays %} · {{ member.plays }}{% endif %}</p>
+    <p class="hint">{% if not member.is_active %}{{ _("Blocked") }}{% elif member.is_admin %}{{ _("Admin") }}{% else %}{{ _("Member") }}{% endif %}{% if member.id == me.id %} {{ _("(you)") }}{% endif %}{% if member.plays %} · {{ member.plays.split(", ") | map("instrument") | join(", ") }}{% endif %}</p>
   </div>
   {% if fresh and member.id != me.id %}
   <div class="flex flex-wrap gap-2">
     {% if not member.is_active %}
-    {{ toggle(member, "active", "true", "Unblock", "Let " ~ member.username ~ " sign in again?") }}
+    {{ toggle(member, "active", "true", _("Unblock"), _("Let %(name)s sign in again?", name=member.username)) }}
     {% else %}
     {% if member.is_admin %}
-    {{ toggle(member, "admin", "false", "Remove as admin", "Stop " ~ member.username ~ " being an admin?") }}
+    {{ toggle(member, "admin", "false", _("Remove as admin"), _("Stop %(name)s being an admin?", name=member.username)) }}
     {% else %}
-    <form method="post" action="/members/{{ member.id }}/reset" data-confirm="Sign {{ member.username }} out and remove their password and passkeys? They need the new link to sign in again."><button class="btn">Reset link</button></form>
-    {{ toggle(member, "admin", "true", "Make admin", "Make " ~ member.username ~ " an admin?") }}
+    <form method="post" action="/members/{{ member.id }}/reset" data-confirm="{{ _("Sign %(name)s out and remove their password and passkeys? They need the new link to sign in again.", name=member.username) }}"><button class="btn">{{ _("Reset link") }}</button></form>
+    {{ toggle(member, "admin", "true", _("Make admin"), _("Make %(name)s an admin?", name=member.username)) }}
     {% endif %}
-    {{ toggle(member, "active", "false", "Block", "Block " ~ member.username ~ " and sign them out?") }}
+    {{ toggle(member, "active", "false", _("Block"), _("Block %(name)s and sign them out?", name=member.username)) }}
     {% endif %}
   </div>
   {% endif %}

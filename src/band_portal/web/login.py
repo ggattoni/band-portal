@@ -6,13 +6,14 @@ from fastapi import APIRouter, Body, Form, Request
 from fastapi.responses import JSONResponse
 from starlette.responses import Response
 
-from band_portal import accounts, passkeys
+from band_portal import accounts, band, passkeys
 from band_portal.errors import PortalError
 from band_portal.web.dependencies import Db, Settings
 from band_portal.web.responses import see, sign_in, templates
 
 router = APIRouter()
 RETURN_TO = (
+    "/band",
     "/account",
     "/account#password",
     "/account?done=again",
@@ -81,13 +82,20 @@ def use_link(
     token: str,
     password: Annotated[str, Form()],
     username: Annotated[str, Form()] = "",
+    band_name: Annotated[str, Form()] = "",
 ) -> Response:
     link = accounts.find_link(db, token)
     try:
-        session = accounts.use_link(db, token, username.strip(), password)
+        name = band.clean_name(band_name) if link["kind"] == "setup" else ""
+        session = accounts.use_link(db, token, username.strip(), password, name)
     except PortalError as error:
         if error.status == 410:
             raise
-        context = {"link": link, "username": username, "error": error.message}
+        context = {
+            "link": link,
+            "username": username,
+            "band_name": band_name,
+            "error": error.message,
+        }
         return templates.TemplateResponse(request, "link.html", context, error.status)
     return sign_in(request, db, config, see("/account"), session)

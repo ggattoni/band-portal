@@ -49,7 +49,15 @@ Development works on macOS and Linux. On Windows, use WSL.
    uv run ty check
    ```
 
-4. Commit your changes using [conventional commits](https://www.conventionalcommits.org/):
+4. If you added or changed a text that people see, collect the texts, then translate the empty ones in `src/band_portal/locales/it.po`:
+
+   ```bash
+   make texts
+   ```
+
+   Texts are written in English: `_("...")` in Python, templates and scripts, or `{% trans %}` in templates for sentences with values. Never pass a text from elsewhere to `_()` in a template, because it would be shown without escaping. Pass it as a value in a translated sentence instead.
+
+5. Commit your changes using [conventional commits](https://www.conventionalcommits.org/):
 
    ```bash
    git commit -m "feat: add new feature"

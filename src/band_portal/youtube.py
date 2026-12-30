@@ -20,6 +20,8 @@ from band_portal import material, songs
 from band_portal.accounts import CurrentMember
 from band_portal.db import transaction
 from band_portal.errors import PortalError
+from band_portal.i18n import N_
+from band_portal.i18n import gettext as _
 from band_portal.text import form_length
 
 type State = Literal["waiting", "failed", "done"]
@@ -67,6 +69,10 @@ class Failed(Exception):
     """The download can't work, for a reason worth showing."""
 
 
+class ExternalFailure(Failed):
+    """A reason supplied by the downloader, not a portal translation key."""
+
+
 class Stopped(Exception):
     """The portal is shutting down."""
 
@@ -84,6 +90,7 @@ class Link:
     video: str
     state: State
     message: str
+    external_message: bool
     tries: int
     added_by_id: int
     added_by: str
@@ -92,6 +99,21 @@ class Link:
     def url(self) -> str:
         """The video's address."""
         return video_url(self.video)
+
+    @property
+    def shown_message(self) -> str:
+        """Translate only portal messages, including the old size-specific refusal."""
+        if self.external_message:
+            return self.message
+        legacy = re.fullmatch(
+            r"It's live, still being processed, or larger than ([0-9]+) MB\.",
+            self.message,
+        )
+        if legacy:
+            return _(
+                "It's live, still being processed, or larger than {size} MB."
+            ).format(size=legacy[1])
+        return _(self.message) if self.message else ""
 
     def can_change(self, member: CurrentMember) -> bool:
         """Whether a member may change the link. Anyone may fix a failed one."""
@@ -111,7 +133,11 @@ def video_in(link: str) -> str:
     Only the id is kept, so nothing else in a link ever reaches the downloader.
     """
     if form_length(link) > MAX_LINK:
-        raise PortalError(f"Use at most {MAX_LINK} characters for the YouTube link.")
+        raise PortalError(
+            _("Use at most {limit} characters for the YouTube link.").format(
+                limit=MAX_LINK
+            )
+        )
     link = link.strip()
     if "://" not in link:
         link = f"https://{link}"
@@ -120,7 +146,7 @@ def video_in(link: str) -> str:
         host = parts.hostname
     except ValueError:
         parts, host = urlsplit(""), None
-    folder, _, rest = parts.path.strip("/").partition("/")
+    folder, _slash, rest = parts.path.strip("/").partition("/")
     video = ""
     if host == "youtu.be":
         video = folder
@@ -129,7 +155,7 @@ def video_in(link: str) -> str:
     elif host in HOSTS and folder in ("shorts", "live", "embed"):
         video = rest
     if parts.scheme not in ("http", "https") or not VIDEO.fullmatch(video):
-        raise PortalError("Paste the link of one YouTube video.")
+        raise PortalError(_("Paste the link of one YouTube video."))
     return video
 
 
@@ -139,7 +165,7 @@ def video_in(link: str) -> str:
 def find(db: sqlite3.Connection, song_id: int) -> Link | None:
     """Return a song's link."""
     row = db.execute(
-        "SELECT youtube.id, song_id, video, state, message, tries,"
+        "SELECT youtube.id, song_id, video, state, message, external_message, tries,"
         " added_by AS added_by_id, username AS added_by"
         " FROM youtube JOIN members ON members.id = added_by"
         " WHERE song_id = ?",
@@ -151,11 +177,15 @@ def find(db: sqlite3.Connection, song_id: int) -> Link | None:
 def _check_own(link: Link | None, member: CurrentMember, expected: int) -> None:
     if link and not link.can_change(member):
         raise PortalError(
-            f"{link.added_by} added this link. Only they or an admin can change it.",
+            _("{member} added this link. Only they or an admin can change it.").format(
+                member=link.added_by
+            ),
             403,
         )
     if (link.id if link else 0) != expected:
-        raise PortalError("The link changed. Check the song before trying again.", 409)
+        raise PortalError(
+            _("The link changed. Check the song before trying again."), 409
+        )
 
 
 def save(
@@ -222,13 +252,20 @@ def _next(db: sqlite3.Connection) -> Link | None:
 
 
 def _finish(
-    db: sqlite3.Connection, link: Link, state: State, message: str = "", pause: int = 0
+    db: sqlite3.Connection,
+    link: Link,
+    state: State,
+    message: str = "",
+    pause: int = 0,
+    *,
+    external: bool = False,
 ) -> None:
     """Record how a try went, unless the link was saved again meanwhile."""
     db.execute(
-        "UPDATE youtube SET state = ?, message = ?, tries = tries + 1, next_at = ?"
+        "UPDATE youtube SET state = ?, message = ?, external_message = ?,"
+        " tries = tries + 1, next_at = ?"
         " WHERE id = ? AND state = 'waiting'",
-        (state, message, int(time.time()) + pause, link.id),
+        (state, message, external, int(time.time()) + pause, link.id),
     )
 
 
@@ -267,13 +304,15 @@ def download_next(
     except PortalError as error:  # no space left
         _finish(db, link, "waiting", str(error), MAX_PAUSE)
     except Failed as error:
-        _finish(db, link, "failed", str(error))
+        _finish(
+            db, link, "failed", str(error), external=isinstance(error, ExternalFailure)
+        )
     except OSError:
         log.exception("The download for song %s failed", link.song_id)
-        _finish(db, link, "failed", "The server couldn't save the recording.")
+        _finish(db, link, "failed", N_("The server couldn't save the recording."))
     except Exception:
         log.exception("Unexpected download failure for song %s", link.song_id)
-        _finish(db, link, "waiting", "The server couldn't finish the download.", 60)
+        _finish(db, link, "waiting", N_("The server couldn't finish the download."), 60)
     return True
 
 
@@ -331,14 +370,17 @@ def fetch(
     full = largest > max_size or (status != 0 and largest == max_size)
     if status and not full:
         if _temporary(said):
-            raise Offline("YouTube can't be reached.")
-        raise Failed(_reason(said))
+            raise Offline(N_("YouTube can't be reached."))
+        if reason := _reason(said):
+            raise ExternalFailure(reason)
+        raise Failed(N_("The download failed."))
     found = next(work.glob("*.m4a"), None)
     if full or found is None:
-        size = max_size // 1024**2
-        raise Failed(f"It's live, still being processed, or larger than {size} MB.")
+        raise Failed(
+            N_("It's live, still being processed, or larger than this server allows.")
+        )
     if found.stat().st_size == 0:
-        raise Failed("The downloaded recording is empty.")
+        raise Failed(N_("The downloaded recording is empty."))
     expected = _number(said, "duration")
     # Count decoded audio rather than trusting the container length or timestamp gaps.
     check = [
@@ -350,17 +392,17 @@ def fetch(
     status, progress = _run(check, report, stop, deadline, still_needed)
     decoded = _number(progress, "out_time_us")
     if status or not decoded:
-        raise Failed("The downloaded recording couldn't be read.")
+        raise Failed(N_("The downloaded recording couldn't be read."))
     # Allow for YouTube rounding to whole seconds and for codec padding.
     if expected and decoded / 1_000_000 + 2 < expected:
-        raise Failed("The downloaded recording is incomplete.")
+        raise Failed(N_("The downloaded recording is incomplete."))
     return found
 
 
 def _number(lines: list[str], key: str) -> float | None:
     """Read the final numeric value from yt-dlp or ffmpeg's progress report."""
     for line in reversed(lines):
-        name, _, value = line.partition("=")
+        name, _equals, value = line.partition("=")
         if name == key and re.fullmatch(r"\d+(\.\d+)?", value):
             return float(value)
     return None
@@ -390,7 +432,7 @@ def _run(
                 if still_needed and not still_needed():
                     raise Obsolete
                 if time.monotonic() > deadline:
-                    raise Offline("The download took too long.")
+                    raise Offline(N_("The download took too long."))
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGKILL)  # with what it started
@@ -419,7 +461,7 @@ def _reason(said: Iterable[str]) -> str:
     """Return the first error yt-dlp printed, without its technical parts."""
     errors = [line for line in said if line.startswith("ERROR:")]
     if not errors:
-        return "The download failed."
+        return ""
     text = re.sub(r"^ERROR:\s*(\[[^]]*\] *)?([\w-]{11}: )?", "", errors[0])
     text = re.split(r"; please report|\. +Use --|\(caused by", text)[0].strip()
-    return text[:200] or "The download failed."
+    return text[:200]

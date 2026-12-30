@@ -1,22 +1,23 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% block title %}Sign in{% endblock %}
+{% block title %}{{ _("Sign in") }}{% endblock %}
 {% block main %}
-<h1 class="pt-8 text-3xl font-bold">{% if next %}Confirm it's you{% else %}Sign in{% endif %}</h1>
-{% if next %}<p class="text-muted">{% if next.endswith("done=again") %}Your change wasn't made, because you signed in a while ago. Sign in again, then make it once more.{% else %}Sign in again to continue. This protects changes to accounts.{% endif %}</p>{% endif %}
+{{ parts.identity(band) }}
+<h1 class="pt-8 text-3xl font-bold">{% if next %}{{ _("Confirm it's you") }}{% else %}{{ _("Sign in") }}{% endif %}</h1>
+{% if next %}<p class="text-muted">{% if next.endswith("done=again") %}{{ _("Your change wasn't made, because you signed in a while ago. Sign in again, then make it once more.") }}{% else %}{{ _("Sign in again to continue. This protects changes to accounts.") }}{% endif %}</p>{% endif %}
 {{ parts.alert(error) }}
 <div class="stack" data-passkey="login" data-next="{{ next or '/' }}">
-  <button class="btn btn-main" type="button">Sign in with a passkey</button>
+  <button class="btn btn-main" type="button">{{ _("Sign in with a passkey") }}</button>
   <p role="alert" hidden></p>
 </div>
-<p class="hint text-center">or use your password</p>
+<p class="hint text-center">{{ _("or use your password") }}</p>
 <form class="stack" method="post" action="/login">
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {{ parts.username_field(username) }}
-  <label class="field">Password
+  <label class="field">{{ _("Password") }}
     <input name="password" type="password" autocomplete="current-password" required>
   </label>
-  <button class="btn">Sign in with password</button>
+  <button class="btn">{{ _("Sign in with password") }}</button>
 </form>
-<p class="hint">Forgot your password? Ask an admin of your band for a reset link.</p>
+<p class="hint">{{ _("Forgot your password? Ask an admin of your band for a reset link.") }}</p>
 {% endblock %}

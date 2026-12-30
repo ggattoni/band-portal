@@ -10,6 +10,8 @@ from importlib.resources import files
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 
+from band_portal.i18n import gettext as _
+
 # Forms read these limits. The minimum is also stated in docs/design.md, and
 # lowering it needs a new list of common passwords: see data/README.md.
 # Unlike other fields, passwords count whole characters: an emoji is one, not two.
@@ -35,17 +37,17 @@ def _common() -> frozenset[str]:
 def problem(password: str, username: str) -> str | None:
     """Explain why a new password is not acceptable, or return None."""
     if len(password) > MAX_RAW_LENGTH:
-        return f"Use at most {MAX_LENGTH} characters."
+        return _("Use at most {limit} characters.").format(limit=MAX_LENGTH)
     password = _normalize(password)
     lowered = password.lower()
     if len(password) < MIN_LENGTH:
-        return f"Use at least {MIN_LENGTH} characters."
+        return _("Use at least {limit} characters.").format(limit=MIN_LENGTH)
     if len(password) > MAX_LENGTH:
-        return f"Use at most {MAX_LENGTH} characters."
+        return _("Use at most {limit} characters.").format(limit=MAX_LENGTH)
     if lowered in _common() or len(set(lowered)) < 5:
-        return "That password is too easy to guess. Try several unrelated words."
+        return _("That password is too easy to guess. Try several unrelated words.")
     if len(username) > 3 and username.lower() in lowered:
-        return "Don't use your username in your password."
+        return _("Don't use your username in your password.")
     return None
 
 

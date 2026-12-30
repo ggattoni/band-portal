@@ -3,7 +3,7 @@
 {% block title %}{{ song.title }}{% endblock %}
 {% macro note_form(action, text, refused, button) %}
 <details {% if refused %}open{% endif %}>
-  <summary class="link">{{ "Edit" if text else button }}</summary>
+  <summary class="link">{{ _("Edit") if text else button }}</summary>
   <form class="stack" method="post" action="/songs/{{ song.id }}/{{ action }}">
     {{ caller() }}
     {# The line break after the tag is dropped by browsers, so the note keeps its own. #}
@@ -11,7 +11,7 @@
       <textarea class="font-mono" name="note" rows="6" maxlength="{{ songs.MAX_NOTE }}">
 {{ refused.note if refused else text }}</textarea>
     </label>
-    <button class="btn">Save note</button>
+    <button class="btn">{{ _("Save note") }}</button>
   </form>
 </details>
 {% endmacro %}
@@ -20,19 +20,19 @@
   {{ parts.song_fields(title, artist) }}
   <input type="hidden" name="version" value="{{ version }}">
   {% if similar %}<input type="hidden" name="warned" value="{{ title }}">{% endif %}
-  <button class="btn">Save {% if similar %}it anyway{% else %}song{% endif %}</button>
+  <button class="btn">{{ _("Save it anyway") if similar else _("Save song") }}</button>
 </form>
 {% endmacro %}
 {% block main %}
 <div class="flex items-center justify-between gap-3">
-  <a class="link" href="/songs?stage={{ song.stage }}">Songs</a>
-  <button class="btn" type="button" popovertarget="move" aria-label="Stage: {{ song.stage | capitalize }}. Move the song">{{ song.stage | capitalize }}</button>
+  <a class="link" href="/songs?stage={{ song.stage }}">{{ _("Songs") }}</a>
+  <button class="btn" type="button" popovertarget="move" aria-label="{{ _("Stage: %(stage)s. Move the song", stage=song.stage | label) }}">{{ song.stage | label }}</button>
 </div>
 <section id="move" class="sheet" popover aria-labelledby="move-title">
-  <h2 id="move-title" class="text-xl font-bold">Move to</h2>
+  <h2 id="move-title" class="text-xl font-bold">{{ _("Move to") }}</h2>
   <form class="mt-4 grid grid-cols-2 gap-2" method="post" action="/songs/{{ song.id }}/move">
     {% for name in songs.STAGES %}
-    <button class="btn {% if name == song.stage %}btn-main{% endif %}" name="stage" value="{{ name }}" {% if name == song.stage %}aria-current="true"{% endif %}>{{ name | capitalize }}</button>
+    <button class="btn {% if name == song.stage %}btn-main{% endif %}" name="stage" value="{{ name }}" {% if name == song.stage %}aria-current="true"{% endif %}>{{ name | label }}</button>
     {% endfor %}
   </form>
 </section>
@@ -46,12 +46,12 @@
 {% if similar %}{{ parts.similar_songs(similar) }}{% else %}{{ parts.alert(error, notice) }}{% endif %}
 {% if details %}
 <section class="card">
-  <h2>Edit title and artist</h2>
+  <h2>{{ _("Edit title and artist") }}</h2>
   {{ details_form(details.title, details.artist, details.version) }}
 </section>
 {% endif %}
 {% if song.stage == "proposed" %}
-<section class="stack" aria-label="Votes">{{ parts.vote_form(song, votes) }}</section>
+<section class="stack" aria-label="{{ _("Votes") }}">{{ parts.vote_form(song, votes) }}</section>
 {% endif %}
 {{ parts.instrument_list(instruments) }}
 {% macro file_list(files) %}
@@ -63,15 +63,15 @@
 {% endmacro %}
 {% if own %}
 <section class="card">
-  <h2>Your parts</h2>
+  <h2>{{ _("Your parts") }}</h2>
   {{ file_list(own) }}
 </section>
 {% endif %}
 <section class="card">
-  <h2>Reference track</h2>
-  {% if reference %}{{ file_list([reference]) }}{% elif not link %}<p class="text-muted">The recording the band learns from. Nobody has added one yet.</p>{% endif %}
+  <h2>{{ _("Reference track") }}</h2>
+  {% if reference %}{{ file_list([reference]) }}{% elif not link %}<p class="text-muted">{{ _("The recording the band learns from. Nobody has added one yet.") }}</p>{% endif %}
   {% if reference and reference.video and (not link or reference.video != link.video) %}
-  <a class="link" href="{{ youtube.video_url(reference.video) }}" target="_blank" rel="noopener noreferrer">Original recording on YouTube</a>
+  <a class="link" href="{{ youtube.video_url(reference.video) }}" target="_blank" rel="noopener noreferrer">{{ _("Original recording on YouTube") }}</a>
   {% endif %}
   {% if link %}
   {% set uploaded = reference and not reference.video %}
@@ -79,83 +79,83 @@
   {% set missing = link.state == "done" and (not reference or missing_download) %}
   <div class="flex flex-wrap items-center gap-x-5">
     <p class="basis-full text-sm">
-      {% if mismatch %}The recording is from a different video.{% endif %}
-      {% if uploaded %}The uploaded recording is used instead of the link.
-      {% elif missing %}There is no recording for this link now.
-      {% elif link.state == "failed" %}The download failed. YouTube's reason: {{ link.message }}
-      {% elif link.state == "waiting" and not youtube_on %}Downloads are turned off on this server.
-      {% elif link.state == "waiting" %}{% if link.message %}{{ link.message }} Trying again later.{% else %}Downloading in the background. Come back in a few minutes.{% endif %}
+      {% if mismatch %}{{ _("The recording is from a different video.") }}{% endif %}
+      {% if uploaded %}{{ _("The uploaded recording is used instead of the link.") }}
+      {% elif missing %}{{ _("There is no recording for this link now.") }}
+      {% elif link.state == "failed" %}{% trans reason=link.shown_message %}The download failed. Reason: {{ reason }}{% endtrans %}
+      {% elif link.state == "waiting" and not youtube_on %}{{ _("Downloads are turned off on this server.") }}
+      {% elif link.state == "waiting" %}{% if link.message %}{% trans problem=link.shown_message %}{{ problem }} Trying again later.{% endtrans %}{% else %}{{ _("Downloading in the background. Come back in a few minutes.") }}{% endif %}
       {% endif %}
     </p>
-    <a class="link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">Open on YouTube</a>
+    <a class="link" href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ _("Open on YouTube") }}</a>
     {% if link.can_change(me) %}
     {% if youtube_on and not uploaded and (link.state == "failed" or missing or (mismatch and link.state == "done")) %}
     <form method="post" action="/songs/{{ song.id }}/youtube">
       <input type="hidden" name="link_id" value="{{ link.id }}">
       <input type="hidden" name="link" value="{{ link.url }}">
-      <button class="link">{{ "Try again" if link.state == "failed" else "Download again" }}</button>
+      <button class="link">{{ _("Try again") if link.state == "failed" else _("Download again") }}</button>
     </form>
     {% endif %}
     <form method="post" action="/songs/{{ song.id }}/youtube/remove">
       <input type="hidden" name="link_id" value="{{ link.id }}">
-      <button class="link">Remove link</button>
+      <button class="link">{{ _("Remove link") }}</button>
     </form>
     {% endif %}
   </div>
   {% endif %}
 </section>
-{% for kind, title in (("stem", "Stems"), ("sheet", "Sheet music"), ("attachment", "Other files")) %}
+{% for kind, title in (("stem", _("Other stems") if own and others.stem else _("Stems")), ("sheet", _("Other sheet music") if own else _("Sheet music")), ("attachment", _("Other files"))) %}
 {% if others[kind] or (kind == "stem" and stem_count > 1) %}
 <section class="card">
-  <h2>{{ "Other " + title | lower if own and kind != "attachment" and others[kind] else title }}</h2>
+  <h2>{{ title }}</h2>
   {% if others[kind] %}{{ file_list(others[kind]) }}{% endif %}
-  {% if kind == "stem" and stem_count > 1 %}<a class="btn" href="/songs/{{ song.id }}/stems.zip">Download all {{ stem_count }} stems</a>{% endif %}
+  {% if kind == "stem" and stem_count > 1 %}<a class="btn" href="/songs/{{ song.id }}/stems.zip">{% trans %}Download all {{ stem_count }} stems{% endtrans %}</a>{% endif %}
 </section>
 {% endif %}
 {% endfor %}
-<a class="btn btn-main" href="/songs/{{ song.id }}/add">Add files</a>
+<a class="btn btn-main" href="/songs/{{ song.id }}/add">{{ _("Add files") }}</a>
 <section class="card">
-  <h2>Shared note</h2>
+  <h2>{{ _("Shared note") }}</h2>
   {% if song.shared_note %}<p class="font-mono whitespace-pre-wrap wrap-break-word">{{ song.shared_note }}</p>{% endif %}
-  <p class="hint">{% if song.note_by %}Last changed by {{ song.note_by }}, {{ song.note_at | day }}{% else %}Everyone in the band can read and change it.{% endif %}</p>
-  {% call note_form("shared-note", song.shared_note, refused if refused and refused.is_shared else none, "Add a shared note") %}
+  <p class="hint">{% if song.note_by %}{% trans name=song.note_by, day=song.note_at | day %}Last changed by {{ name }}, {{ day }}{% endtrans %}{% else %}{{ _("Everyone in the band can read and change it.") }}{% endif %}</p>
+  {% call note_form("shared-note", song.shared_note, refused if refused and refused.is_shared else none, _("Add a shared note")) %}
   <input type="hidden" name="version" value="{{ refused.version if refused and refused.is_shared else song.note_version }}">
   {% endcall %}
 </section>
 <section class="card">
-  <h2>Personal note</h2>
+  <h2>{{ _("Personal note") }}</h2>
   {% if personal_note %}<p class="font-mono whitespace-pre-wrap wrap-break-word">{{ personal_note }}</p>{% endif %}
-  <p class="hint">Other members can't see it.</p>
-  {% call note_form("personal-note", personal_note, refused if refused and not refused.is_shared else none, "Add a personal note") %}{% endcall %}
+  <p class="hint">{{ _("Other members can't see it.") }}</p>
+  {% call note_form("personal-note", personal_note, refused if refused and not refused.is_shared else none, _("Add a personal note")) %}{% endcall %}
 </section>
 <section class="card">
-  <h2>About</h2>
+  <h2>{{ _("About") }}</h2>
   {% if not details %}
   <details>
-    <summary class="link">Edit title and artist</summary>
+    <summary class="link">{{ _("Edit title and artist") }}</summary>
     {{ details_form(song.title, song.artist, song.details_version) }}
   </details>
   {% endif %}
   <ol class="stack text-sm">
     {% for move in moves %}
-    <li>{{ move.username }} moved it from {{ move.from_stage | capitalize }} to {{ move.to_stage | capitalize }} <span class="text-muted">{{ move.moved_at | day }}</span></li>
+    <li>{% trans name=move.username, old=move.from_stage | label, new=move.to_stage | label %}{{ name }} moved it from {{ old }} to {{ new }}{% endtrans %} <span class="text-muted">{{ move.moved_at | day }}</span></li>
     {% endfor %}
-    <li>{{ song.added_by }} added it <span class="text-muted">{{ song.added_at | day }}</span></li>
+    <li>{% trans name=song.added_by %}{{ name }} added it{% endtrans %} <span class="text-muted">{{ song.added_at | day }}</span></li>
   </ol>
 </section>
 {% if trash %}
 <section class="card">
   <details>
-    <summary class="link">Trash ({{ trash | length }})</summary>
+    <summary class="link">{% trans count=trash | length %}Trash ({{ count }}){% endtrans %}</summary>
     <ul class="stack">
       {% for file in trash %}
       <li class="flex items-center justify-between gap-3 rounded-xl bg-page p-3">
         <div class="min-w-0">
           <p class="font-semibold wrap-anywhere">{{ file.title }}</p>
-          <p class="hint wrap-anywhere">{% if file.name != file.title %}{{ file.name }} · {% endif %}{{ file.size | size }} · Added by {{ file.added_by }} on {{ file.added_at | day }} · #{{ file.id }}</p>
-          <p class="hint">Removed for good in {{ file.days_left }} {{ "day" if file.days_left == 1 else "days" }}</p>
+          <p class="hint wrap-anywhere">{% if file.name != file.title %}{{ file.name }} · {% endif %}{{ file.size | size }} · {{ parts.origin(file) }} · #{{ file.id }}</p>
+          <p class="hint">{% trans days=file.days_left %}Removed for good in {{ days }} day{% pluralize %}Removed for good in {{ days }} days{% endtrans %}</p>
         </div>
-        {% if file.can_change(me) %}<form method="post" action="/files/{{ file.id }}/restore"><button class="btn">Restore<span class="sr-only"> {{ file.title }}</span></button></form>{% endif %}
+        {% if file.can_change(me) %}<form method="post" action="/files/{{ file.id }}/restore"><button class="btn">{{ _("Restore") }}<span class="sr-only"> {{ file.title }}</span></button></form>{% endif %}
       </li>
       {% endfor %}
     </ul>

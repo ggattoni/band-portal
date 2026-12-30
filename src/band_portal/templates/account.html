@@ -1,37 +1,37 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
-{% block title %}Account{% endblock %}
+{% block title %}{{ _("Account") }}{% endblock %}
 {% block main %}
 <h1 class="text-3xl font-bold">{{ me.username }}</h1>
 {{ parts.alert(error, notice) }}
 
 <section class="card {% if not passkeys %}outline-2 outline-accent{% endif %}">
-  <h2>Passkeys</h2>
+  <h2>{{ _("Passkeys") }}</h2>
   {% if not passkeys %}
-  <p class="text-muted">{% if me.is_admin %}Add a passkey to manage members. From then on you sign in with it, and your password alone no longer works.{% else %}Sign in with your fingerprint, face or password manager instead of a password.{% endif %}</p>
+  <p class="text-muted">{% if me.is_admin %}{{ _("Add a passkey to manage the band and its members. From then on you sign in with it, and your password alone no longer works.") }}{% else %}{{ _("Sign in with your fingerprint, face or password manager instead of a password.") }}{% endif %}</p>
   {% endif %}
   {% for passkey in passkeys %}
-  {% set name = passkey.label or "Passkey " ~ loop.index %}
+  {% set name = passkey.label or _("Passkey %(number)s", number=loop.index) %}
   <div class="stack">
   <div class="flex items-center justify-between gap-3">
     <div class="min-w-0 wrap-break-word">{{ name }}
-      <p class="hint">Added {{ passkey.created_at | day }}{% if passkey.last_used_at %}, last used {{ passkey.last_used_at | day }}{% endif %}</p>
+      <p class="hint">{% if passkey.last_used_at %}{% trans day=passkey.created_at | day, used=passkey.last_used_at | day %}Added {{ day }}, last used {{ used }}{% endtrans %}{% else %}{% trans day=passkey.created_at | day %}Added {{ day }}{% endtrans %}{% endif %}</p>
     </div>
     {% if fresh %}
-    <form method="post" action="/account/passkeys/{{ passkey.id }}/remove" data-confirm="Remove {{ name }}?">
-      <button class="btn" aria-label="Remove {{ name }}">Remove</button>
+    <form method="post" action="/account/passkeys/{{ passkey.id }}/remove" data-confirm="{{ _("Remove %(name)s?", name=name) }}">
+      <button class="btn" aria-label="{{ _("Remove %(name)s", name=name) }}">{{ _("Remove") }}</button>
     </form>
     {% endif %}
   </div>
   {% if fresh %}
   {% set refused = rename and rename.passkey_id == passkey.id %}
   <details {% if refused %}open{% endif %}>
-    <summary class="link" aria-label="Rename {{ name }}">Rename</summary>
+    <summary class="link" aria-label="{{ _("Rename %(name)s", name=name) }}">{{ _("Rename") }}</summary>
     <form class="stack" method="post" action="/account/passkeys/{{ passkey.id }}/rename">
-      <label class="field">Name (optional)
+      <label class="field">{{ _("Name (optional)") }}
         <input name="label" value="{{ rename.label if refused else passkey.label }}" maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off">
       </label>
-      <button class="btn">Save name</button>
+      <button class="btn">{{ _("Save name") }}</button>
     </form>
   </details>
   {% endif %}
@@ -39,54 +39,74 @@
   {% endfor %}
   {% set full = passkeys | length >= max_passkeys %}
   {% if full %}
-  <p class="text-muted">You've reached the maximum of {{ max_passkeys }} passkeys. Remove one to add another.</p>
+  <p class="text-muted">{% trans %}You've reached the maximum of {{ max_passkeys }} passkeys. Remove one to add another.{% endtrans %}</p>
   {% endif %}
   {% if not fresh %}
-  {{ parts.confirm("/account", "change your passkeys") }}
+  {{ parts.confirm("/account", _("To change your passkeys, first confirm it's you.")) }}
   {% elif not full %}
   <div class="stack" data-passkey="add">
-    <label class="field">Name for a new passkey (optional)
+    <label class="field">{{ _("Name for a new passkey (optional)") }}
       <input maxlength="{{ accounts.MAX_LABEL }}" autocomplete="off" aria-describedby="passkey-help">
     </label>
-    <p id="passkey-help" class="hint">For example "Password manager" or "Backup security key". Only you see it.</p>
-    <button class="btn {% if not passkeys %}btn-main{% endif %}" type="button">Add a passkey</button>
+    <p id="passkey-help" class="hint">{% trans %}For example “Password manager” or “Backup security key”. Only you see it.{% endtrans %}</p>
+    <button class="btn {% if not passkeys %}btn-main{% endif %}" type="button">{{ _("Add a passkey") }}</button>
     <p role="alert" hidden></p>
   </div>
   {% endif %}
 </section>
 
+{% if me.can_manage %}
 <section class="card">
-  <h2 id="instruments">Your instruments</h2>
+  <h2>{{ _("Your band") }}</h2>
+  <p class="text-muted">{{ _("Give the portal your band's name, logo and color.") }}</p>
+  <a class="btn" href="/band">{{ _("Change the band's look") }}</a>
+</section>
+{% endif %}
+
+<section class="card">
+  <h2 id="instruments">{{ _("Your instruments") }}</h2>
   <form class="stack" method="post" action="/account/instruments">
     <div class="flex flex-wrap gap-2" role="group" aria-labelledby="instruments">
       {% for name in built_in %}
-      <label class="chip"><input type="checkbox" name="chosen" value="{{ name }}" {% if name in instruments.chosen %}checked{% endif %}>{{ name }}</label>
+      <label class="chip"><input type="checkbox" name="chosen" value="{{ name }}" {% if name in instruments.chosen %}checked{% endif %}>{{ name | instrument }}</label>
       {% endfor %}
     </div>
-    <label class="field">Other
+    <label class="field">{{ _("Others") }}
       <input name="other" value="{{ instruments.other }}" maxlength="{{ accounts.MAX_INSTRUMENTS * (accounts.MAX_INSTRUMENT + 2) }}" aria-describedby="other-help">
     </label>
-    <p id="other-help" class="hint">Separate several with commas.</p>
-    <button class="btn">Save instruments</button>
+    <p id="other-help" class="hint">{{ _("Separate several with commas.") }}</p>
+    <button class="btn">{{ _("Save instruments") }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ _("Language") }}</h2>
+  <form class="stack" method="post" action="/account/language">
+    <label class="field">{{ _("Show the portal in") }}
+      <select name="language">
+        {% for code, name in languages.items() %}<option value="{{ code }}" lang="{{ code }}" {% if code == language %}selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn">{{ _("Save language") }}</button>
   </form>
 </section>
 
 <section class="card" id="password">
-  <h2>Change password</h2>
+  <h2>{{ _("Change password") }}</h2>
   {% if fresh %}
   <form class="stack" method="post" action="/account/password">
     <input type="text" value="{{ me.username }}" autocomplete="username" readonly hidden>
-    {{ parts.new_password("New password") }}
-    <button class="btn">Change password</button>
+    {{ parts.new_password(_("New password")) }}
+    <button class="btn">{{ _("Change password") }}</button>
   </form>
   {% else %}
-  {{ parts.confirm("/account#password", "change your password") }}
+  {{ parts.confirm("/account#password", _("To change your password, first confirm it's you.")) }}
   {% endif %}
 </section>
 
 <section class="card">
-  <h2>Sign out</h2>
-  <form method="post" action="/logout"><button class="btn w-full">Sign out here</button></form>
-  <form method="post" action="/account/sign-out-others"><button class="btn w-full">Sign out everywhere else</button></form>
+  <h2>{{ _("Sign out") }}</h2>
+  <form method="post" action="/logout"><button class="btn w-full">{{ _("Sign out here") }}</button></form>
+  <form method="post" action="/account/sign-out-others"><button class="btn w-full">{{ _("Sign out everywhere else") }}</button></form>
 </section>
 {% endblock %}

@@ -23,6 +23,8 @@ from band_portal import accounts, songs
 from band_portal.accounts import DAY, CurrentMember
 from band_portal.db import transaction
 from band_portal.errors import PortalError
+from band_portal.i18n import gettext as _
+from band_portal.i18n import in_every_language
 from band_portal.text import form_length
 
 type Kind = Literal["reference", "stem", "sheet", "attachment"]
@@ -42,6 +44,15 @@ FORMATS: dict[Kind, tuple[str, ...]] = {
     "stem": tuple(AUDIO),
     "sheet": (".pdf", ".musicxml", ".mxl", ".xml"),
     "attachment": (),  # any
+}
+
+# Other words for the usual instruments, to guess what a file is for.
+ALIASES = {
+    **dict.fromkeys(("vox", "vocal", "voice", "voci", "canto", "cori"), "Vocals"),
+    **dict.fromkeys(("gtr", "chitarre", "chit"), "Guitar"),
+    **dict.fromkeys(("drum", "batt"), "Drums"),
+    **dict.fromkeys(("piano", "pianoforte", "keys", "synth", "tastiera"), "Keyboards"),
+    "sax": "Saxophone",
 }
 
 # Forms read these limits.
@@ -89,7 +100,7 @@ class File:
         """What to call the file on a page."""
         if self.kind in ("reference", "attachment"):
             return self.name
-        what = self.instrument or "Full score"
+        what = accounts.shown_instrument(self.instrument) or _("Full score")
         return f"{what}, {self.label}" if self.label else what
 
     @property
@@ -154,7 +165,7 @@ def find(
         (file_id,),
     ).fetchone()
     if row is None or song_id not in (0, row["song_id"]):
-        raise PortalError("This file isn't here any more.", 404)
+        raise PortalError(_("This file isn't here any more."), 404)
     return File(**row)
 
 
@@ -216,6 +227,15 @@ def instruments(db: sqlite3.Connection) -> list[str]:
     used = {row["instrument"].casefold(): row["instrument"] for row in rows}
     known = {name.casefold(): name for name in accounts.INSTRUMENTS}
     return list((known | {k: v for k, v in used.items() if k not in known}).values())
+
+
+def instrument_words(db: sqlite3.Connection) -> dict[str, str]:
+    """Map words in file names to the instrument they mean, as it's shown."""
+    words = dict(ALIASES)
+    for name in instruments(db):
+        usual = name in accounts.INSTRUMENTS
+        words |= dict.fromkeys(in_every_language(name) if usual else [name], name)
+    return {word: accounts.shown_instrument(name) for word, name in words.items()}
 
 
 def odd_lengths(files: list[File]) -> set[int]:
@@ -284,17 +304,22 @@ def _clean_part(
         return "", ""
     instrument, label = " ".join(instrument.split()), " ".join(label.split())
     if kind == "stem" and not instrument:
-        raise PortalError("Choose the instrument the stem is for.")
+        raise PortalError(_("Choose the instrument the stem is for."))
     if "," in instrument:
         raise PortalError(
-            "Use one instrument without commas. Add details in the label."
+            _("Use one instrument without commas. Add details in the label.")
         )
     if form_length(instrument) > accounts.MAX_INSTRUMENT:
         raise PortalError(
-            f"Use at most {accounts.MAX_INSTRUMENT} characters for the instrument."
+            _("Use at most {limit} characters for the instrument.").format(
+                limit=accounts.MAX_INSTRUMENT
+            )
         )
     if form_length(label) > MAX_LABEL:
-        raise PortalError(f"Use at most {MAX_LABEL} characters for the label.")
+        raise PortalError(
+            _("Use at most {limit} characters for the label.").format(limit=MAX_LABEL)
+        )
+    instrument = accounts.stored_instrument(instrument)
     known = {name.casefold(): name for name in instruments(db)}
     return known.get(instrument.casefold(), instrument), label
 
@@ -308,28 +333,33 @@ def _replaced(
         # A download that finished since the form opened still yields to an upload.
         if (old.id if old else None) != new.replaces and not (old and old.video):
             raise PortalError(
-                "The reference track changed. Check the song before trying again.",
+                _("The reference track changed. Check the song before trying again."),
                 409,
             )
     elif new.replaces is not None:
         old = find(db, new.replaces, song_id=song_id)
         if old.kind != new.kind:
-            raise PortalError("A file can only replace one of the same kind.")
+            raise PortalError(_("A file can only replace one of the same kind."))
     else:
         return None
     # An uploaded recording always wins over a downloaded one.
     if old and not old.video and not old.can_change(member):
         raise PortalError(
-            f"{old.added_by} added this file. Only they or an admin can replace it.",
+            _("{member} added this file. Only they or an admin can replace it.").format(
+                member=old.added_by
+            ),
             403,
         )
     if new.kind == "reference":
         if songs.find(db, song_id).reference_version != (new.version or 0):
             raise PortalError(
-                "The reference track changed. Check the song before trying again.", 409
+                _("The reference track changed. Check the song before trying again."),
+                409,
             )
     elif old and old.kind in ("stem", "sheet") and old.version != new.version:
-        raise PortalError("This file changed. Check the song before replacing it.", 409)
+        raise PortalError(
+            _("This file changed. Check the song before replacing it."), 409
+        )
     return old
 
 
@@ -350,10 +380,13 @@ def _saved_upload(
         new.kind,
         size,
     ):
-        raise PortalError("This upload already finished. Check the song.", 409)
+        raise PortalError(_("This upload already finished. Check the song."), 409)
     if (row["instrument"], row["label"]) != (new.instrument, new.label):
         raise PortalError(
-            "This upload already finished with different details. Edit it on the song.",
+            _(
+                "This upload already finished with different details."
+                " Edit it on the song."
+            ),
             409,
         )
     return row["id"]
@@ -368,7 +401,9 @@ def check(
     allowed = FORMATS[new.kind]
     if allowed and extension(name) not in allowed:
         formats = ", ".join(end[1:].upper() for end in allowed)
-        raise PortalError(f"Use one of these formats: {formats}.", 415)
+        raise PortalError(
+            _("Use one of these formats: {formats}.").format(formats=formats), 415
+        )
     instrument, label = _clean_part(db, new.kind, new.instrument, new.label)
     new = replace(new, name=name, instrument=instrument, label=label)
     # Keep the receipt and replacement checks on the same snapshot.
@@ -426,7 +461,9 @@ def reserve(folder: Path, size: int) -> Generator[None]:
     with _reserving:
         free = shutil.disk_usage(folder).free - sum(_reserved)
         if free < size + SPARE_SPACE:
-            raise PortalError("The server's disk is almost full. Tell your admin.", 507)
+            raise PortalError(
+                _("The server's disk is almost full. Tell your admin."), 507
+            )
         _reserved.append(size)
     try:
         yield
@@ -530,7 +567,9 @@ def add(
     with prepare(part, new.kind) as ready, transaction(db):
         current = accounts.session_by_hash(db, member.token_hash)
         if current is None:
-            raise PortalError("You were signed out. Sign in again, then upload.", 403)
+            raise PortalError(
+                _("You were signed out. Sign in again, then upload."), 403
+            )
         member = current
         if saved := _saved_upload(db, member, song_id, new, ready.size):
             return saved
@@ -565,7 +604,9 @@ def _find_own(
     file = find(db, file_id, deleted=deleted)
     if not file.can_change(member):
         raise PortalError(
-            f"{file.added_by} added this file. Only they or an admin can change it.",
+            _("{member} added this file. Only they or an admin can change it.").format(
+                member=file.added_by
+            ),
             403,
         )
     return file
@@ -587,8 +628,10 @@ def edit(
             return
         if file.version != version:
             raise PortalError(
-                f"Someone changed this file while you were editing. It's now"
-                f" “{file.title}”. Yours isn't saved yet.",
+                _(
+                    "Someone changed this file while you were editing. It's now"
+                    " “{title}”. Yours isn't saved yet."
+                ).format(title=file.title),
                 409,
             )
         db.execute(
@@ -616,12 +659,15 @@ def restore(
         file = _find_own(db, member, file_id, deleted=True)
         if not (folder / file.stored).is_file():
             raise PortalError(
-                "This file is missing on the server. Tell your admin.", 404
+                _("This file is missing on the server. Tell your admin."), 404
             )
         if file.kind == "reference":
             if reference(db, file.song_id):
                 raise PortalError(
-                    "The song has another reference track now. Delete that one first.",
+                    _(
+                        "The song has another reference track now."
+                        " Delete that one first."
+                    ),
                     409,
                 )
             _reference_changed(db, file.song_id)
@@ -629,10 +675,12 @@ def restore(
             # A new link revision also invalidates a worker already fetching it.
             db.execute(
                 "INSERT OR REPLACE INTO youtube"
-                " (song_id, video, state, message, tries, next_at, added_by)"
+                " (song_id, video, state, message, external_message,"
+                " tries, next_at, added_by)"
                 " SELECT song_id, video, CASE WHEN state = 'waiting' THEN 'done'"
                 " ELSE state END, CASE WHEN state = 'waiting' THEN '' ELSE message END,"
-                " tries, next_at, added_by FROM youtube WHERE song_id = ?",
+                " external_message, tries, next_at, added_by"
+                " FROM youtube WHERE song_id = ?",
                 (file.song_id,),
             )
         db.execute("UPDATE files SET deleted_at = NULL WHERE id = ?", (file_id,))

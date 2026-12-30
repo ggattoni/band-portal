@@ -1,22 +1,30 @@
 // Passkeys, copy buttons and confirmations. Everything else is plain forms.
+
+// Translate a text. Other scripts use this too.
+const texts = JSON.parse(document.getElementById("texts").textContent);
+const _ = (text, values = {}) =>
+  (texts[text] ?? text).replace(/\{(\w+)\}/g, (all, name) => values[name] ?? all);
+
 const toBytes = (text) =>
   Uint8Array.from(atob(text.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 const toText = (buffer) =>
   btoa(String.fromCharCode(...new Uint8Array(buffer)))
     .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
-async function post(path, body) {
+async function post(path, body, { signal, redirectError } = {}) {
   const response = await fetch(path, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body ?? {}),
-  });
+    signal,
+    headers: { "Content-Type": body instanceof Blob ? body.type : "application/json" },
+    body: body instanceof Blob ? body : JSON.stringify(body ?? {}),
+  }).catch(() => { throw new Error(_("The connection was lost. Try again.")); });
   if (response.redirected) {
+    if (redirectError) throw new Error(redirectError);
     location.href = response.url; // sign in again first
     return new Promise(() => {});
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? "That didn't work. Try again.");
+  if (!response.ok) throw new Error(data.error ?? _("That didn't work. Try again."));
   return data;
 }
 
@@ -59,7 +67,7 @@ for (const box of document.querySelectorAll("[data-passkey]")) {
   const say = (text) => { message.textContent = text; message.hidden = !text; };
   if (!window.PublicKeyCredential) {
     button.disabled = true;
-    say("This browser doesn't support passkeys.");
+    say(_("This browser doesn't support passkeys."));
     continue;
   }
   button.addEventListener("click", async () => {
@@ -75,8 +83,8 @@ for (const box of document.querySelectorAll("[data-passkey]")) {
       }
     } catch (error) {
       say({
-        NotAllowedError: "No passkey was used. Try again when you're ready.",
-        InvalidStateError: "This device already has a passkey for your account.",
+        NotAllowedError: _("No passkey was used. Try again when you're ready."),
+        InvalidStateError: _("This device already has a passkey for your account."),
       }[error.name] ?? error.message);
       button.disabled = false;
     }
@@ -94,6 +102,6 @@ for (const button of document.querySelectorAll("[data-copy]")) {
     const source = document.querySelector("[data-copy-source]");
     source.select();
     await navigator.clipboard.writeText(source.value);
-    button.textContent = "Copied";
+    button.textContent = _("Copied");
   });
 }

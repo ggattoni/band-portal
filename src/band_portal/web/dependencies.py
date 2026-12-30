@@ -8,11 +8,12 @@ from typing import Annotated
 from fastapi import Depends, Path, Request
 from fastapi.exceptions import RequestValidationError
 
-from band_portal import accounts
+from band_portal import accounts, i18n
 from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.db import connect
 from band_portal.errors import PortalError
+from band_portal.i18n import gettext as _
 
 FRESH_FOR = 15 * 60  # how long after signing in sensitive changes are allowed
 FORM_TIME = 5 * 60  # how long a page leaves to fill in a sensitive form
@@ -77,6 +78,7 @@ def signed_in(request: Request, db: Db, config: Settings) -> CurrentMember:
     session = accounts.find_session(db, request.cookies.get(config.cookie, ""))
     if session is None:
         raise GoTo("/login")
+    i18n.use(session.language)
     return session
 
 
@@ -104,14 +106,15 @@ def recently_signed_in(request: Request, session: Session) -> CurrentMember:
     return session
 
 
-def admin(session: Session) -> CurrentMember:
+def admin(request: Request, session: Session) -> CurrentMember:
     """Require an admin who signed in with a passkey."""
     if not session.is_admin:
-        raise PortalError("Only admins can see this page.", 403)
+        raise PortalError(_("Only admins can see this page."), 403)
     if session.passkey_count == 0:
         raise GoTo("/account")
     if needs_passkey_login(session):
-        raise GoTo("/login?next=/members")
+        page = "/members" if request.url.path.startswith("/members") else "/band"
+        raise GoTo(f"/login?next={page}")
     return session
 
 
