@@ -1,9 +1,15 @@
 # Hosting
 
-Band Portal runs as one container. There is no published image yet, so build it from the repository:
+Band Portal runs as one container. Images for 64-bit Intel and AMD computers are [published on GitHub](https://github.com/ggattoni/band-portal/pkgs/container/band-portal), one for each version, such as `v0.1.0`. `latest` is the newest:
 
 ```bash
-docker build -t band-portal .
+docker pull ghcr.io/ggattoni/band-portal:latest
+```
+
+The commands below use this image. On other computers, such as a Raspberry Pi, build it from the repository under the same name:
+
+```bash
+docker build -t ghcr.io/ggattoni/band-portal:latest .
 ```
 
 ## Settings
@@ -14,7 +20,7 @@ docker build -t band-portal .
 | `TZ` | The band's time zone, such as `Europe/Rome`. Everyone sees dates in it. If it isn't set, or the name isn't a known zone, the container uses UTC. |
 | `BAND_PORTAL_MAX_FILE_MB` | The largest file Members can upload or the portal downloads, in MB. The default is `200`. A proxy in front of the portal must allow uploads of this size too. |
 | `BAND_PORTAL_YOUTUBE` | Set it to `off` to stop downloading Reference Tracks from YouTube. Links are still kept. |
-| `/data` | Volume that holds the database, the files and the nightly backups. Use a local disk, not a network share. It must be writable by user 1000, or by the user you run the container as. |
+| `/data` | Volume that holds the database, the files and the nightly backups. Use a local disk, not a network share. It must be writable by user 1000, or by the user you run the container as with `--user`. Otherwise the portal stops with `Permission denied`. |
 | `FORWARDED_ALLOW_IPS` | Address of the proxy in front of the portal. The default, `127.0.0.1`, fits a proxy inside the same container. |
 
 Choose the address before inviting anyone. Passkeys belong to it, so changing it means everyone adds theirs again.
@@ -24,7 +30,7 @@ If `FORWARDED_ALLOW_IPS` doesn't match your proxy, all visitors look like one ad
 ## First admin
 
 ```bash
-docker run -d --name band-portal -p 127.0.0.1:8000:8000 -v band-portal:/data -e BAND_PORTAL_URL=http://localhost:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --init band-portal
+docker run -d --name band-portal -p 127.0.0.1:8000:8000 -v band-portal:/data -e BAND_PORTAL_URL=http://localhost:8000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 2g --init ghcr.io/ggattoni/band-portal:latest
 ```
 
 The options from `--read-only` on aren't required, but they limit what an attacker could do with a flaw in the portal or in the tools it downloads with. Raise `--memory` if downloads of long videos fail.
@@ -45,11 +51,11 @@ Anyone can find a public address, so expect strangers on the sign-in page. Befor
 4. Ask everyone to add a passkey. Members can then sign in without typing a password, but their passwords still work and should be strong and unique. Admins with a passkey must use it to sign in.
 5. Set up backups on another disk.
 
-Update often: rebuild the image with `docker build --pull --no-cache` to get security fixes for everything in it. If you don't need YouTube downloads, set `BAND_PORTAL_YOUTUBE` to `off`.
+Update often: pull the newest image and create the container again with the same settings and volume. A published image doesn't change, so it only gets security fixes for what's in it with the next version. To get them sooner, build the image yourself with `docker build --pull --no-cache`. If you don't need YouTube downloads, set `BAND_PORTAL_YOUTUBE` to `off`.
 
 ## YouTube downloads
 
-The portal looks for new links in the background and downloads one at a time with [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often, and an older yt-dlp then stops working. If downloads that used to work fail with a reason that makes no sense, update the portal and build the image again. Members can always upload a recording instead.
+The portal looks for new links in the background and downloads one at a time with [yt-dlp](https://github.com/yt-dlp/yt-dlp). YouTube changes often, and an older yt-dlp then stops working. If downloads that used to work fail with a reason that makes no sense, update the portal. If there's no newer version, build the image yourself, after updating yt-dlp with `uv lock --upgrade-package yt-dlp`. Members can always upload a recording instead.
 
 You are responsible for having the right to download and share what the band uses.
 
@@ -92,14 +98,14 @@ The portal refuses new files and postpones backups that would leave less than 50
 
 Every night at 3:00, or as soon as it runs again, the portal copies its database to `/data/backups`, named after the night the copy was due, and keeps the latest seven copies. Before checking available space it removes unfinished `band-portal-YYYY-MM-DD.part` backups and their SQLite sidecar files, even from previous nights. The copies help when something in the database goes wrong, but they don't contain the uploaded files and are on the same disk.
 
-So also back up the whole volume regularly, and always before an upgrade. Stop the portal first, so that the copy is complete:
+So also back up the whole volume regularly, and always before an upgrade. If you run the portal with `--user`, add the same option to every `docker run` below, here and under Restoring. Stop the portal first, so that the copy is complete:
 
 ```bash
 docker stop band-portal
 ```
 
 ```bash
-docker run --rm -v band-portal:/data --entrypoint tar band-portal -C /data -cf - . > band-portal.tar
+docker run --rm -v band-portal:/data --entrypoint tar ghcr.io/ggattoni/band-portal:latest -C /data -cf - . > band-portal.tar
 ```
 
 ```bash
@@ -124,19 +130,19 @@ docker stop band-portal
 ```
 
 ```bash
-docker run --rm -i -v band-portal-restored:/data --entrypoint tar band-portal -C /data -xf - < band-portal.tar
+docker run --rm -i -v band-portal-restored:/data --entrypoint tar ghcr.io/ggattoni/band-portal:latest -C /data -xf - < band-portal.tar
 ```
 
 To go back to one of the nightly copies instead, use the current files with the older database. Files added since that night stay on the disk, but the portal no longer lists them, and files that were deleted for good since then are listed but missing. With the portal stopped, copy the files and the nightly copy, with its real date, to a new volume:
 
 ```bash
-docker run --rm -v band-portal:/from:ro -v band-portal-restored:/data --entrypoint sh band-portal -c "if [ -d /from/files ]; then cp -a /from/files /data/; fi && cp -a /from/backups /data/ && cp /from/backups/band-portal-2027-01-31.db /data/band-portal.db"
+docker run --rm -v band-portal:/from:ro -v band-portal-restored:/data --entrypoint sh ghcr.io/ggattoni/band-portal:latest -c "if [ -d /from/files ]; then cp -a /from/files /data/; fi && cp -a /from/backups /data/ && cp /from/backups/band-portal-2027-01-31.db /data/band-portal.db"
 ```
 
 In both cases, sign everyone out and cancel all links, so none of the old ones work again:
 
 ```bash
-docker run --rm -v band-portal-restored:/data --entrypoint python band-portal -c "import sqlite3; db = sqlite3.connect('/data/band-portal.db'); db.executescript('DELETE FROM sessions; DELETE FROM links;')"
+docker run --rm -v band-portal-restored:/data --entrypoint python ghcr.io/ggattoni/band-portal:latest -c "import sqlite3; db = sqlite3.connect('/data/band-portal.db'); db.executescript('DELETE FROM sessions; DELETE FROM links;')"
 ```
 
 Remove the old container, which keeps its volume, and start the portal as before with `-v band-portal-restored:/data`:
