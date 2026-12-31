@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Stage 1: Build
-FROM python:3.12-alpine AS builder
+FROM python:3.15-alpine AS builder
 
 # Install uv. Renovate updates the version.
 COPY --from=ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f /uv /uvx /bin/
@@ -30,7 +30,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 
 # Stage 2: Runtime
-FROM python:3.12-alpine AS runtime
+FROM python:3.15-alpine AS runtime
 
 # Install Alpine's security fixes, and what downloads from YouTube need: deno runs
 # YouTube's scripts and ffmpeg repackages the sound. Drop pip, which nothing uses.
