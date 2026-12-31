@@ -167,6 +167,8 @@ def _check_similar(db: sqlite3.Connection, title: str, *accepted: str) -> None:
     wanted = _sounds_like(title)
     if wanted in map(_sounds_like, accepted):
         return
+    # Only a constant is added.
+    # nosemgrep: formatted-sql-query  # noqa: ERA001
     rows = db.execute(f"{SONG} ORDER BY songs.id")
     if similar := [Song(**row) for row in rows if _sounds_like(row["title"]) == wanted]:
         raise SimilarSongsError(similar)

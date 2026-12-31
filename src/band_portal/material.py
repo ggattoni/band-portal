@@ -770,6 +770,8 @@ def empty_trash(db: sqlite3.Connection, folder: Path) -> None:
     The database forgets a file only once it's gone, so whatever fails or is
     interrupted is tried again next time, without affecting other files.
     """
+    # Only a constant is added.
+    # nosemgrep: formatted-sql-query  # noqa: ERA001
     for row in db.execute(f"SELECT id FROM files WHERE {EXPIRED}").fetchall():
         try:
             with transaction(db):

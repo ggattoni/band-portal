@@ -526,20 +526,24 @@ def no_probe(monkeypatch):
     monkeypatch.setattr(socket, "create_connection", lambda *_: pytest.fail("probe"))
 
 
+# FFmpeg 6 reports zero decoded time for a one-second WAV at 1 kHz.
+RECORDING = wav(rate=44_100)
+
+
 @pytest.fixture
 def fake(tmp_path, monkeypatch):
     """Put a shell script in place of yt-dlp."""
     work = tmp_path / "work"
     work.mkdir()
 
-    (tmp_path / "recording").write_bytes(wav())
+    (tmp_path / "recording").write_bytes(RECORDING)
 
     def fake(script: str, *, stop: Event | None = None) -> Path:
         program = tmp_path / "python"
         program.write_text(f'#!/bin/sh\ncd "{work}"\n{script}\n')
         program.chmod(0o700)
         monkeypatch.setattr(sys, "executable", str(program))
-        return youtube.fetch(VIDEO, work, len(wav()), stop or Event())
+        return youtube.fetch(VIDEO, work, len(RECORDING), stop or Event())
 
     return fake
 
@@ -550,7 +554,7 @@ def test_empty_recording_is_refused(fake) -> None:
 
 
 def test_exact_limit_recording(fake):
-    assert fake("cp ../recording song.m4a").stat().st_size == len(wav())
+    assert fake("cp ../recording song.m4a").stat().st_size == len(RECORDING)
     with pytest.raises(youtube.Failed, match="larger"):
         fake("cp ../recording song.m4a; exit 1")
 

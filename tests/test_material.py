@@ -24,14 +24,14 @@ from tests.conftest import ORIGIN, Browser
 from tests.test_songs import add
 
 
-def wav(seconds: float = 1) -> bytes:
+def wav(seconds: float = 1, *, rate: int = 1000) -> bytes:
     """Make a silent recording."""
     out = io.BytesIO()
     with wave.open(out, "wb") as file:
         file.setnchannels(1)
         file.setsampwidth(1)
-        file.setframerate(1000)
-        file.writeframes(b"\x80" * int(seconds * 1000))
+        file.setframerate(rate)
+        file.writeframes(b"\x80" * int(seconds * rate))
     return out.getvalue()
 
 

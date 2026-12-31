@@ -85,6 +85,10 @@ jobs:
       - name: Install dependencies
         run: make install
 
+      # The tests make and read short recordings
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install --yes --no-install-recommends ffmpeg
+
       - name: Show Python version
         run: uv run python --version
 
@@ -127,4 +131,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: semgrep scan --error
+      # Two rules don't apply: this isn't Django (every change checks the Origin header
+      # instead of a token), and it doesn't support Python 3.6.
+      - run: >-
+          semgrep scan --error
+          --exclude-rule python.django.security.django-no-csrf-token.django-no-csrf-token
+          --exclude-rule python.lang.compatibility.python37.python37-compatibility-importlib2

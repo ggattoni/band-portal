@@ -50,6 +50,8 @@ def tailwind() -> Path:
             "https://github.com/tailwindlabs/tailwindcss/releases/download/"
             f"{VERSION}/tailwindcss-{build}"
         )
+        # A fixed address, checked below.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected  # noqa: ERA001, E501
         with urllib.request.urlopen(url) as response:
             content = response.read()
         if hashlib.sha256(content).hexdigest() != expected:
