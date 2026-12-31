@@ -16,17 +16,21 @@ repos:
       - id: check-merge-conflict
       - id: debug-statements
 
-  # Ruff - Fast Python linter and formatter
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.4
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
-
-  # ty - Astral's type checker (local hook since no prek repo yet)
+  # The project's own ruff and ty, so that hooks and `make verify` agree
   - repo: local
     hooks:
+      - id: ruff
+        name: ruff
+        entry: uv run ruff check --fix --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: ruff-format
+        name: ruff-format
+        entry: uv run ruff format --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
       - id: ty
         name: ty type checker
         entry: uv run ty check
