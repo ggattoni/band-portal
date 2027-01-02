@@ -129,7 +129,23 @@ def _start_change(db: sqlite3.Connection, setlist_id: int, version: int | None) 
             ),
             409,
         )
+    _keep_played(db, setlist_id)
     db.execute("UPDATE setlists SET version = version + 1 WHERE id = ?", (setlist_id,))
+
+
+def _keep_played(db: sqlite3.Connection, setlist_id: int) -> None:
+    """Give past gigs that still show a shared setlist their own copy of it.
+
+    Call it before anything about the setlist changes. Until then, both are the same.
+    """
+    played = db.execute(
+        "SELECT id FROM gigs WHERE setlist_id = ? AND date < ? AND NOT EXISTS"
+        " (SELECT 1 FROM setlists WHERE gig_id = gigs.id)",
+        (setlist_id, today()),
+    ).fetchall()
+    for gig in played:
+        source = find(db, setlist_id)
+        copy(db, source, source.name, gig["id"])
 
 
 def clean_name(name: str) -> str:
@@ -144,10 +160,11 @@ def clean_name(name: str) -> str:
     return name
 
 
-def create(db: sqlite3.Connection, name: str) -> int:
-    """Start an empty setlist."""
+def create(db: sqlite3.Connection, name: str, gig_id: int | None = None) -> int:
+    """Start an empty setlist, for a past gig to keep if given."""
     return db.execute(
-        "INSERT INTO setlists (name) VALUES (?) RETURNING id", (clean_name(name),)
+        "INSERT INTO setlists (name, gig_id) VALUES (?, ?) RETURNING id",
+        (clean_name(name), gig_id),
     ).fetchone()[0]
 
 
@@ -276,13 +293,11 @@ def remove(
 # Copying and deleting
 
 
-def _copy(
+def copy(
     db: sqlite3.Connection, source: Setlist, name: str, gig_id: int | None = None
 ) -> int:
     """Copy a setlist, for a gig to keep if given. Call it in a transaction."""
-    copy_id = db.execute(
-        "INSERT INTO setlists (name, gig_id) VALUES (?, ?) RETURNING id", (name, gig_id)
-    ).fetchone()[0]
+    copy_id = create(db, name, gig_id)
     db.execute(
         "INSERT INTO setlist_entries (setlist_id, position, song_id, text)"
         " SELECT ?, position, song_id, text FROM setlist_entries WHERE setlist_id = ?",
@@ -296,9 +311,9 @@ def duplicate(db: sqlite3.Connection, setlist_id: int) -> int:
     with transaction(db):
         source = find(db, setlist_id)
         name = source.name
-        while form_length(copy := _("{name} (copy)").format(name=name)) > MAX_NAME:
+        while form_length(title := _("{name} (copy)").format(name=name)) > MAX_NAME:
             name = name[:-1]
-        return _copy(db, source, copy)
+        return copy(db, source, title)
 
 
 def delete(db: sqlite3.Connection, setlist_id: int) -> None:
@@ -321,4 +336,5 @@ def delete(db: sqlite3.Connection, setlist_id: int) -> None:
                 ).format(gigs=", ".join(row["name"] for row in names)),
                 409,
             )
+        _keep_played(db, setlist_id)
         db.execute("DELETE FROM setlists WHERE id = ?", (setlist_id,))

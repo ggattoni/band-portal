@@ -77,7 +77,9 @@ def setlist_page(
         refused = refused._replace(version=setlist.version)
     context = {
         "setlist": setlist,
+        "played_at": gigs.find(db, setlist.gig_id) if setlist.gig_id else None,
         "used_by": gigs.using(db, setlist_id),
+        "was_played": gigs.was_played(db, setlist_id),
         "refused": refused,
         **setlist_context(db, setlist_id, past=setlist.gig_id is not None),
     }

@@ -8,7 +8,8 @@ import pytest
 
 from band_portal import gigs, setlists
 from tests.conftest import Browser
-from tests.test_setlists import titles
+from tests.test_setlists import act, put, titles
+from tests.test_songs import add
 
 
 @pytest.fixture(autouse=True)
@@ -172,3 +173,173 @@ def test_a_printed_gig_says_where_and_when(member, full) -> None:
         assert text in page
     assert "Load in at 6" not in page
     assert member.get(f"/gigs/{gig(member, 'Empty')}/print").status_code == 200
+
+
+# What was played
+
+
+def first(db, setlist: int) -> int:
+    return setlists.entries(db, setlist)[0].id
+
+
+def save(browser: Browser, db, setlist: int, form: str, **data):
+    data["version"] = setlists.find(db, setlist).version
+    return browser.post(f"/setlists/{setlist}/{form}", data=data)
+
+
+CHANGES = {
+    "rename": lambda b, db, s: save(b, db, s, "rename", name="X"),
+    "add": lambda b, db, s: save(b, db, s, "add", song=add(b, "Four")),
+    "divider": lambda b, db, s: save(b, db, s, "dividers", text="Set 2"),
+    "note": lambda b, db, s: act(b, db, s, first(db, s), "text", text="Loud"),
+    "move": lambda b, db, s: act(b, db, s, first(db, s), "move", to=2),
+    "remove": lambda b, db, s: act(b, db, s, first(db, s), "remove"),
+}
+
+
+def shown(db, gig_id: int) -> tuple[str, list[tuple[str, str]]]:
+    """Return the name and content of the setlist a gig shows."""
+    found = gigs.find(db, gig_id).shown_id
+    assert found
+    entries = setlists.entries(db, found)
+    return setlists.find(db, found).name, [(e.title, e.text) for e in entries]
+
+
+def own(db, gig_id: int) -> int:
+    """Return the id of a gig's own copy."""
+    found = gigs.find(db, gig_id).copy_id
+    assert found
+    return found
+
+
+@pytest.fixture
+def kept(member, db, full) -> int:
+    """A past gig with its own copy. The shared setlist has since lost One."""
+    one = gig(member, date="2027-07-09", setlist=full)
+    CHANGES["remove"](member, db, full)
+    return one
+
+
+@pytest.mark.parametrize("what", CHANGES)
+def test_only_past_gigs_keep_what_was_played(member, db, full, what) -> None:
+    past = gig(member, "Past", date="2027-07-09", setlist=full)
+    days = ("2027-07-10", "2027-07-11", "")
+    follow = [gig(member, date=day, setlist=full) for day in days]
+    before = shown(db, past)
+    assert CHANGES[what](member, db, full).status_code == 303
+    assert shown(db, past) == before
+    for one in follow:
+        assert gigs.find(db, one).shown_id == full
+    assert [found.id for found in setlists.list_shared(db)] == [full]
+
+
+def test_a_gig_follows_until_its_day_is_over(member, db, full, calendar) -> None:
+    one = gig(member, date="2027-07-10", setlist=full)
+    CHANGES["remove"](member, db, full)
+    calendar("2027-07-11")
+    CHANGES["rename"](member, db, full)
+    assert shown(db, one) == ("Summer set", [("Two", ""), ("Three", "")])
+
+
+def test_deleting_a_setlist_leaves_past_gigs(member, db, full) -> None:
+    past = gig(member, date="2027-07-09", setlist=full)
+    before = shown(db, past)
+    assert member.post(f"/setlists/{full}/delete").status_code == 303
+    assert shown(db, past) == before
+    page = member.get(f"/gigs/{past}").text
+    assert re.search(r'<option value="keep"\s+selected', page)
+    assert change(member, db, past, note="Great night").status_code == 303
+    assert shown(db, past) == before
+
+
+def test_correcting_changes_one_gig(member, db, full) -> None:
+    one, two = (gig(member, date="2027-07-09", setlist=full) for _ in range(2))
+    for _ in range(2):  # a double tap
+        reply = member.post(f"/gigs/{one}/correct")
+        assert reply.headers["location"] == f"/setlists/{own(db, one)}"
+    copy = own(db, one)
+    CHANGES["remove"](member, db, copy)
+    assert len(shown(db, one)[1]) == 2
+    assert len(shown(db, two)[1]) == 3
+    page = member.get(f"/setlists/{copy}").text
+    assert f'href="/gigs/{one}"' in page
+    assert "data-stage" not in page
+    assert f'action="/setlists/{copy}/delete"' not in page
+    page = member.get(f"/gigs/{two}").text  # past, without a copy
+    assert "data-stage" not in page
+    assert "in the repertoire" not in page
+    for wrong in (gig(member, setlist=full), gig(member, date="2027-07-09")):
+        assert member.post(f"/gigs/{wrong}/correct").status_code == 409
+
+
+@pytest.mark.parametrize(
+    "new",
+    [{"date": ""}, {"date": "2027-07-10"}, {"setlist": "none"}, {"setlist": "new"}],
+)
+def test_a_copy_is_dropped_only_after_a_warning(member, db, kept, new) -> None:
+    def version_to_drop(page: str) -> str:
+        return re.findall(r'name="drop" value="(\d+)"', page)[0]
+
+    before, copy = shown(db, kept), own(db, kept)
+    warned = change(member, db, kept, place="Barn", **new)
+    assert warned.status_code == 409
+    assert 'value="Barn"' in warned.text
+    assert shown(db, kept) == before
+    assert gigs.find(db, kept).place == ""
+    CHANGES["remove"](member, db, copy)  # someone corrects it meanwhile
+    drop = version_to_drop(warned.text)
+    again = change(member, db, kept, drop=drop, **new)
+    assert again.status_code == 409
+    drop = version_to_drop(again.text)
+    assert change(member, db, kept, drop=drop, **new).status_code == 303
+    assert gigs.find(db, kept).copy_id != copy
+    assert member.get(f"/setlists/{copy}").status_code == 404
+
+
+def test_choosing_the_shared_setlist_drops_the_copy(member, db, full, kept) -> None:
+    assert change(member, db, kept, setlist=full).status_code == 409
+    version = setlists.find(db, own(db, kept)).version
+    assert change(member, db, kept, setlist=full, drop=version).status_code == 303
+    assert gigs.find(db, kept).shown_id == full
+
+
+def test_a_postponed_gig_follows_its_setlist_again(member, db, full, kept) -> None:
+    version = setlists.find(db, own(db, kept)).version
+    change(member, db, kept, date="2027-08-01", drop=version)
+    assert gigs.find(db, kept).shown_id == full
+
+
+def test_a_copy_without_a_setlist_becomes_shared(member, db, full, kept) -> None:
+    member.post(f"/setlists/{full}/delete")
+    before, copy = shown(db, kept), own(db, kept)
+    assert change(member, db, kept, date="2027-08-01").status_code == 303
+    assert gigs.find(db, kept).setlist_id == copy
+    assert shown(db, kept) == before
+    assert [found.id for found in setlists.list_shared(db)] == [copy]
+
+
+def test_another_past_date_keeps_the_copy(member, db, kept) -> None:
+    before = shown(db, kept)
+    assert change(member, db, kept, date="2027-07-01").status_code == 303
+    assert shown(db, kept) == before
+
+
+def test_a_new_setlist_for_a_past_gig_records_it(member, db, song) -> None:
+    added = gig(member, date="2027-07-09", setlist="new")
+    edited = gig(member, "Other", date="2027-07-09")
+    assert change(member, db, edited, setlist="new").status_code == 303
+    for one in (added, edited):
+        put(member, own(db, one), song)
+        assert shown(db, one)[1] == [("Slow Tide", "")]
+    assert setlists.list_shared(db) == []
+
+
+def test_copies_stay_with_their_gig(member, db, kept) -> None:
+    copy = own(db, kept)
+    assert member.post(f"/setlists/{copy}/delete").status_code == 409
+    data = {"name": "X", "setlist": copy}
+    assert member.post("/gigs/new", data=data).status_code == 404
+    assert member.post(f"/setlists/{copy}/duplicate").status_code == 303
+    assert len(setlists.list_shared(db)) == 2
+    member.post(f"/gigs/{kept}/delete")
+    assert member.get(f"/setlists/{copy}").status_code == 404

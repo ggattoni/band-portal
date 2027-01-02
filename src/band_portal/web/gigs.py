@@ -24,6 +24,7 @@ class GigForm(NamedTuple):
     details: Details
     setlist: str = "none"
     version: int = 0  # of the gig it may replace
+    drop: int | None = None  # version of the gig's own copy that saving loses
 
 
 def read_pick(setlist: str) -> Pick:
@@ -59,10 +60,12 @@ def gig_page(
     """Show a gig, with what a refused form held put back."""
     gig = gigs.find(db, gig_id)
     if form and error and error.status == 409:
-        form = form._replace(version=gig.version)  # they now see the newer gig
+        # They now see the newer gig and what would be lost, so may save again.
+        drop = error.version if isinstance(error, gigs.WouldDropCopy) else None
+        form = form._replace(version=gig.version, drop=drop)
     saved = GigForm(
         Details(gig.name, gig.place, gig.date or "", gig.time or "", gig.note),
-        str(gig.setlist_id or "none"),
+        str(gig.pick),
         gig.version,
     )
     context = {
@@ -142,14 +145,20 @@ def edit_gig(
     note: Annotated[str, Depends(sent("note"))],
     setlist: Annotated[str, Depends(sent("setlist"))],
     name: Annotated[str, Form()] = "",
+    drop: Annotated[int | None, Form()] = None,
 ) -> Response:
     details = Details(name, place, date, time, note)
     try:
-        gigs.edit(db, gig_id, details, read_pick(setlist), version)
+        gigs.edit(db, gig_id, details, read_pick(setlist), version, drop)
     except PortalError as error:
         form = GigForm(details, setlist, version)
         return gig_page(request, db, session, gig_id, error, form)
     return saved_gig(db, gig_id, setlist)
+
+
+@router.post("/gigs/{gig_id}/correct")
+def correct_gig(db: Db, _session: Session, gig_id: RowId) -> Response:
+    return see(f"/setlists/{gigs.correct(db, gig_id)}")
 
 
 @router.post("/gigs/{gig_id}/delete")
