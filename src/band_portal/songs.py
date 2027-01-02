@@ -286,12 +286,12 @@ def vote(
         )
 
 
-def _clean_note(note: str) -> str:
+def clean_note(note: str, limit: int = MAX_NOTE) -> str:
     """Keep a note as typed, since chords depend on spaces. Blank means no note."""
     note = note.replace("\r\n", "\n") if note.strip() else ""  # forms send \r\n
-    if form_length(note) > MAX_NOTE:
+    if form_length(note) > limit:
         raise PortalError(
-            _("Use at most {limit} characters for a note.").format(limit=MAX_NOTE)
+            _("Use at most {limit} characters for a note.").format(limit=limit)
         )
     return note
 
@@ -304,7 +304,7 @@ def save_shared_note(
     version: int,
 ) -> None:
     """Replace the shared note, if it's still the `version` the member edited."""
-    note = _clean_note(note)
+    note = clean_note(note)
     with transaction(db):
         song = find(db, song_id)
         if song.shared_note == note:
@@ -329,7 +329,7 @@ def save_personal_note(
     db: sqlite3.Connection, member: CurrentMember, song_id: int, note: str
 ) -> None:
     """Replace a member's own note. An empty one is removed."""
-    note = _clean_note(note)
+    note = clean_note(note)
     with transaction(db):
         find(db, song_id)
         if note:

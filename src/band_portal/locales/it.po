@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:41+0100\n"
+"POT-Creation-Date: 2027-01-02 11:42+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -305,6 +305,19 @@ msgstr "Qualcuno ha modificato questa scaletta mentre la modificavi. Ora vedi qu
 #: src/band_portal/setlists.py
 msgid "Give the setlist a name."
 msgstr "Dai un nome alla scaletta."
+
+#: src/band_portal/setlists.py
+msgid "Write something on the divider, such as “Encore”."
+msgstr "Scrivi qualcosa sul divisore, per esempio “Bis”."
+
+#: src/band_portal/setlists.py
+#, python-brace-format
+msgid "Use at most {limit} characters for a divider."
+msgstr "Usa al massimo {limit} caratteri per un divisore."
+
+#: src/band_portal/setlists.py
+msgid "This isn't in the setlist any more."
+msgstr "Questo non è più in scaletta."
 
 #: src/band_portal/songs.py
 msgid "This song doesn't exist."
@@ -764,6 +777,7 @@ msgid "A dark color is shown lighter, so that everyone can read text in it."
 msgstr "Un colore scuro viene schiarito, così tutti riescono a leggere i testi di quel colore."
 
 #: src/band_portal/templates/band.html src/band_portal/templates/parts.html
+#: src/band_portal/templates/setlist.html
 msgid "Save"
 msgstr "Salva"
 
@@ -1231,8 +1245,62 @@ msgid "Setlists"
 msgstr "Scalette"
 
 #: src/band_portal/templates/setlist.html
+msgid "Your text wasn't saved"
+msgstr "Il tuo testo non è stato salvato"
+
+#: src/band_portal/templates/setlist.html
+msgid "What it was for isn't in the setlist any more. You can copy the text."
+msgstr "La voce a cui si riferiva non è più in scaletta. Puoi copiare il testo."
+
+#: src/band_portal/templates/setlist.html
+#, python-format
+msgid "Move %(title)s up"
+msgstr "Sposta %(title)s in su"
+
+#: src/band_portal/templates/setlist.html
+#, python-format
+msgid "Move %(title)s down"
+msgstr "Sposta %(title)s in giù"
+
+#: src/band_portal/templates/setlist.html src/band_portal/templates/song.html
+msgid "Edit"
+msgstr "Modifica"
+
+#: src/band_portal/templates/setlist.html
+msgid "Add a note"
+msgstr "Aggiungi una nota"
+
+#: src/band_portal/templates/setlist.html
+msgid "Note for this setlist"
+msgstr "Nota per questa scaletta"
+
+#: src/band_portal/templates/setlist.html src/band_portal/templates/song.html
+msgid "Save note"
+msgstr "Salva nota"
+
+#: src/band_portal/templates/setlist.html
+msgid "Divider"
+msgstr "Divisore"
+
+#: src/band_portal/templates/setlist.html
+msgid "Remove this song and its note from the setlist?"
+msgstr "Togliere dalla scaletta questo brano e la sua nota?"
+
+#: src/band_portal/templates/setlist.html
+msgid "Remove from the setlist"
+msgstr "Togli dalla scaletta"
+
+#: src/band_portal/templates/setlist.html
 msgid "No songs yet."
 msgstr "Ancora nessun brano."
+
+#: src/band_portal/templates/setlist.html
+msgid "New divider, such as “Set 2” or “Encore”"
+msgstr "Nuovo divisore, per esempio “Seconda parte” o “Bis”"
+
+#: src/band_portal/templates/setlist.html
+msgid "Add divider"
+msgstr "Aggiungi divisore"
 
 #: src/band_portal/templates/setlist.html
 #: src/band_portal/templates/setlists.html
@@ -1250,14 +1318,6 @@ msgstr "Nuova scaletta"
 #: src/band_portal/templates/setlists.html
 msgid "Create setlist"
 msgstr "Crea scaletta"
-
-#: src/band_portal/templates/song.html
-msgid "Edit"
-msgstr "Modifica"
-
-#: src/band_portal/templates/song.html
-msgid "Save note"
-msgstr "Salva nota"
 
 #: src/band_portal/templates/song.html
 msgid "Save it anyway"

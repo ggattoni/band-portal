@@ -147,3 +147,14 @@ def song(member: Browser) -> int:
     """Id of a song that `marco` proposed."""
     reply = member.post("/songs/new", data={"title": "Slow Tide"})
     return int(reply.headers["location"].split("/")[2].split("?")[0])
+
+
+@pytest.fixture
+def full(admin: Browser, member: Browser) -> int:
+    """Id of `Summer set`, a setlist with the songs One, Two and Three."""
+    for title in ("One", "Two", "Three"):
+        admin.post("/songs/new", data={"title": title})
+    reply = member.post("/setlists/new", data={"name": "Summer set"})
+    path = reply.headers["location"]
+    member.post(f"{path}/add", data={"song": [1, 2, 3]})
+    return int(path.split("/")[2])

@@ -11,8 +11,10 @@ from band_portal.i18n import gettext as _
 from band_portal.songs import Stage
 from band_portal.text import form_length
 
-# Forms read this limit.
+# Forms read these limits.
 MAX_NAME = 100
+MAX_DIVIDER = 100
+MAX_NOTE = 500
 
 
 @dataclass(frozen=True)
@@ -171,3 +173,93 @@ def add_songs(db: sqlite3.Connection, setlist_id: int, song_ids: list[int]) -> N
             " VALUES (?, ?, ?, '')",
             [(setlist_id, at, song_id) for at, song_id in enumerate(new, len(found))],
         )
+
+
+def _clean_divider(text: str) -> str:
+    text = " ".join(text.split())
+    if not text:
+        raise PortalError(_("Write something on the divider, such as “Encore”."))
+    if form_length(text) > MAX_DIVIDER:
+        raise PortalError(
+            _("Use at most {limit} characters for a divider.").format(limit=MAX_DIVIDER)
+        )
+    return text
+
+
+def add_divider(
+    db: sqlite3.Connection, setlist_id: int, text: str, version: int
+) -> None:
+    """Add a divider at the end."""
+    text = _clean_divider(text)
+    with transaction(db):
+        _start_change(db, setlist_id, version)
+        db.execute(
+            "INSERT INTO setlist_entries (setlist_id, position, text)"
+            " VALUES (?, (SELECT count(*) FROM setlist_entries WHERE setlist_id = ?),"
+            " ?)",
+            (setlist_id, setlist_id, text),
+        )
+
+
+def _find_entry(db: sqlite3.Connection, setlist_id: int, entry_id: int) -> Entry | None:
+    found = entries(db, setlist_id)
+    return next((entry for entry in found if entry.id == entry_id), None)
+
+
+def _gone() -> PortalError:
+    return PortalError(_("This isn't in the setlist any more."), 404)
+
+
+def set_text(
+    db: sqlite3.Connection, setlist_id: int, entry_id: int, text: str, version: int
+) -> None:
+    """Replace the note about a song, or what a divider says."""
+    with transaction(db):
+        entry = _find_entry(db, setlist_id, entry_id)
+        if entry and entry.song_id is None:
+            text = _clean_divider(text)
+        else:
+            text = songs.clean_note(text, MAX_NOTE)
+        if entry and entry.text == text:
+            return
+        _start_change(db, setlist_id, version)  # first, as it may be why it's gone
+        if not entry:
+            raise _gone()
+        db.execute("UPDATE setlist_entries SET text = ? WHERE id = ?", (text, entry_id))
+
+
+def _save_order(db: sqlite3.Connection, order: list[int]) -> None:
+    db.executemany(
+        "UPDATE setlist_entries SET position = ? WHERE id = ?", list(enumerate(order))
+    )
+
+
+def move(
+    db: sqlite3.Connection, setlist_id: int, entry_id: int, to: int, version: int
+) -> None:
+    """Move an entry so that it's number `to`, counting from 0."""
+    with transaction(db):
+        order = [entry.id for entry in entries(db, setlist_id)]
+        to = min(max(to, 0), len(order) - 1)
+        if entry_id in order and order.index(entry_id) == to:
+            return
+        _start_change(db, setlist_id, version)
+        if entry_id not in order:
+            raise _gone()
+        order.remove(entry_id)
+        order.insert(to, entry_id)
+        _save_order(db, order)
+
+
+def remove(
+    db: sqlite3.Connection, setlist_id: int, entry_id: int, version: int
+) -> None:
+    """Take a song or a divider out of a setlist."""
+    with transaction(db):
+        order = [entry.id for entry in entries(db, setlist_id)]
+        _start_change(db, setlist_id, version)
+        if entry_id not in order:
+            raise _gone()
+        db.execute("DELETE FROM setlist_entries WHERE id = ?", (entry_id,))
+        order.remove(entry_id)
+        _save_order(db, order)

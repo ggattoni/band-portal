@@ -8,17 +8,60 @@
 <h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
 {{ lists.summary(length, not_ready) }}
 {{ parts.alert(error, notice) }}
+{% if refused and refused.form == "text" and refused.entry_id not in entries | map(attribute="id") | list %}
+<section class="card">
+  <h2>{{ _("Your text wasn't saved") }}</h2>
+  <label class="field">{{ _("What it was for isn't in the setlist any more. You can copy the text.") }}
+    <textarea rows="4" readonly>
+{{ refused.text }}</textarea>
+  </label>
+</section>
+{% endif %}
 {% if entries %}
 <ol class="stack">
   {% set numbers = namespace(song=0) %}
   {% for entry in entries %}
-  <li id="entry-{{ entry.id }}" class="flex scroll-mt-4 flex-col gap-2 rounded-2xl bg-card p-3">
-    {% if entry.song_id %}
-    {% set numbers.song = numbers.song + 1 %}
-    {{ lists.song(entry, numbers.song) }}
-    {% else %}
-    {{ lists.divider(entry, parts_of[entry.id]) }}
-    {% endif %}
+  {% set path = "/setlists/%s/entries/%s" % (setlist.id, entry.id) %}
+  {% set held = refused if refused and refused.form == "text" and refused.entry_id == entry.id else none %}
+  {% set what = entry.title or entry.text %}
+  <li id="entry-{{ entry.id }}" class="scroll-mt-4 rounded-2xl bg-card p-3">
+    <div class="flex items-center gap-2">
+      <div class="min-w-0 flex-1">
+        {% if entry.song_id %}
+        {% set numbers.song = numbers.song + 1 %}
+        {{ lists.song(entry, numbers.song) }}
+        {% else %}
+        {{ lists.divider(entry, parts_of[entry.id]) }}
+        {% endif %}
+      </div>
+      <form class="flex gap-1" method="post" action="{{ path }}/move" data-move>
+        <input type="hidden" name="version" value="{{ setlist.version }}">
+        <button class="btn px-3" name="to" value="{{ loop.index0 - 1 }}" aria-label="{{ _("Move %(title)s up", title=what) }}" {% if loop.first %}disabled{% endif %}>{{ lists.arrow("M12 19V5M6 11l6-6 6 6") }}</button>
+        <button class="btn px-3" name="to" value="{{ loop.index0 + 1 }}" aria-label="{{ _("Move %(title)s down", title=what) }}" {% if loop.last %}disabled{% endif %}>{{ lists.arrow("M12 5v14M6 13l6 6 6-6") }}</button>
+      </form>
+    </div>
+    <details {% if held %}open{% endif %}>
+      <summary class="link">{{ _("Edit") if entry.text else _("Add a note") }}<span class="sr-only"> {{ what }}</span></summary>
+      <form class="stack" method="post" action="{{ path }}/text">
+        <input type="hidden" name="version" value="{{ held.version if held else setlist.version }}">
+        {% if entry.song_id %}
+        <label class="field">{{ _("Note for this setlist") }}
+          <textarea name="text" rows="3" maxlength="{{ setlists.MAX_NOTE }}">
+{{ held.text if held else entry.text }}</textarea>
+        </label>
+        <button class="btn">{{ _("Save note") }}</button>
+        {% else %}
+        <label class="field">{{ _("Divider") }}
+          <input name="text" value="{{ held.text if held else entry.text }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
+        </label>
+        <button class="btn">{{ _("Save") }}</button>
+        {% endif %}
+      </form>
+      <form method="post" action="{{ path }}/remove" {% if entry.song_id and entry.text %}data-confirm="{{ _("Remove this song and its note from the setlist?") }}"{% endif %}>
+        <input type="hidden" name="version" value="{{ setlist.version }}">
+        <button class="link">{{ _("Remove from the setlist") }}</button>
+      </form>
+    </details>
   </li>
   {% endfor %}
 </ol>
@@ -26,6 +69,13 @@
 <p class="text-muted">{{ _("No songs yet.") }}</p>
 {% endif %}
 <a class="btn btn-main" href="/setlists/{{ setlist.id }}/add">{{ _("Add songs") }}</a>
+<form class="card" method="post" action="/setlists/{{ setlist.id }}/dividers">
+  <input type="hidden" name="version" value="{{ refused.version if refusal("divider") else setlist.version }}">
+  <label class="field">{{ _("New divider, such as “Set 2” or “Encore”") }}
+    <input name="text" value="{{ refused.text if refusal("divider") }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
+  </label>
+  <button class="btn">{{ _("Add divider") }}</button>
+</form>
 <details class="card" {% if refusal("name") %}open{% endif %}>
   <summary class="link">{{ _("Rename") }}</summary>
   <form class="stack" method="post" action="/setlists/{{ setlist.id }}/rename">
