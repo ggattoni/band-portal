@@ -8,9 +8,9 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/ggattoni/band-portal/blob/main/LICENSE)
 [![Renovate](https://img.shields.io/badge/renovate-enabled-brightgreen.svg?logo=renovate)](https://docs.renovatebot.com/)
 
-A self-hosted web portal for one band: propose songs, vote on them, and keep the recordings, stems and sheet music everyone needs to learn them.
+A self-hosted web portal for one band: propose songs, vote on them, keep the recordings, stems and sheet music everyone needs to learn them, and plan gigs with setlists.
 
-**Status:** early development. Accounts, songs, votes, notes, recordings, sheet music and the band's own look work, in English and Italian. See the [design](docs/design.md) and [how to host it](docs/hosting.md).
+**Status:** early development. Accounts, songs, votes, notes, recordings, sheet music, gigs, setlists and the band's own look work, in English and Italian. See the [design](docs/design.md) and [how to host it](docs/hosting.md).
 
 ## Development
 
