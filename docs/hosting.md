@@ -75,7 +75,7 @@ Everything is on the `/data` volume:
 - `files/` holds the uploaded and downloaded files, unchanged but under random names. Their real names are in the database, so neither is useful without the other.
 - `backups/` holds nightly copies of the database.
 
-**Lasting data** stays until someone changes or removes it: the band's name, logo and color, Members with their Instruments, language and roles, password hashes, passkeys with their names, and Songs with their moves, Votes, notes, YouTube links and files. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
+**Lasting data** stays until someone changes or removes it: the band's name, logo and color, Members with their Instruments, language and roles, password hashes, passkeys with their names, Songs with their moves, Votes, notes, YouTube links and files, and Gigs and Setlists with their places, dates and notes. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
 
 **Temporary data** only matters for a while:
 

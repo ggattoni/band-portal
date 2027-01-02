@@ -24,6 +24,7 @@ class GigForm(NamedTuple):
     details: Details
     setlist: str = "none"
     version: int = 0  # of the gig it may replace
+    seen: str = ""  # the setlist it offered as the current one
     drop: int | None = None  # version of the gig's own copy that saving loses
 
 
@@ -63,16 +64,24 @@ def gig_page(
         # They now see the newer gig and what would be lost, so may save again.
         drop = error.version if isinstance(error, gigs.WouldDropCopy) else None
         form = form._replace(version=gig.version, drop=drop)
+    shared = setlists.list_shared(db)
+    pick = str(gig.pick)
+    if form:
+        # Show the current setlist unless they chose another that can still be chosen.
+        offered = {"none", "new", pick, *(str(one.id) for one in shared)}
+        kept = form.setlist == form.seen or form.setlist not in offered
+        form = form._replace(setlist=pick if kept else form.setlist, seen=pick)
     saved = GigForm(
         Details(gig.name, gig.place, gig.date or "", gig.time or "", gig.note),
-        str(gig.pick),
+        pick,
         gig.version,
+        pick,
     )
     context = {
         "gig": gig,
         "form": form or saved,
         "refused": form is not None,
-        "shared": setlists.list_shared(db),
+        "shared": shared,
         **setlist_context(db, gig.shown_id, past=gig.is_past),
     }
     return member_page(request, db, session, "gig.html", context, error)
@@ -146,12 +155,14 @@ def edit_gig(
     setlist: Annotated[str, Depends(sent("setlist"))],
     name: Annotated[str, Form()] = "",
     drop: Annotated[int | None, Form()] = None,
+    seen: Annotated[str, Form()] = "",
 ) -> Response:
     details = Details(name, place, date, time, note)
     try:
-        gigs.edit(db, gig_id, details, read_pick(setlist), version, drop)
+        was = read_pick(seen) if seen else None
+        gigs.edit(db, gig_id, details, read_pick(setlist), version, drop, was)
     except PortalError as error:
-        form = GigForm(details, setlist, version)
+        form = GigForm(details, setlist, version, seen)
         return gig_page(request, db, session, gig_id, error, form)
     return saved_gig(db, gig_id, setlist)
 

@@ -223,6 +223,7 @@ def test_old_forms_change_nothing_and_keep_the_text(admin, member, db, full) -> 
         late = act(member, db, full, entry, "text", text="Typed for long", version=old)
         assert late.status_code == 409
         assert "Typed for long" in late.text
+        assert late.text.count("data-unsaved") == 1  # setlist.js keeps it from here
     for what, data in (("move", {"to": 1}), ("remove", {})):
         reply = act(member, db, full, other, what, version=old, **data)
         assert reply.status_code == 409

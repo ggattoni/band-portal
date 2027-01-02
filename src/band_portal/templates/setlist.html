@@ -21,15 +21,15 @@
 {% endif %}
 {{ parts.alert(error, notice) }}
 <p class="rounded-xl bg-danger-soft p-4" role="alert" data-move-error hidden></p>
-{% if refused and refused.form == "text" and refused.entry_id not in entries | map(attribute="id") | list %}
-<section class="card">
+{% set lost = refused and refused.form == "text" and refused.entry_id not in entries | map(attribute="id") | list %}
+{# setlist.js fills this too, if a song is removed while someone writes its note. #}
+<section class="card" data-lost {% if not lost %}hidden{% endif %}>
   <h2>{{ _("Your text wasn't saved") }}</h2>
   <label class="field">{{ _("What it was for isn't in the setlist any more. You can copy the text.") }}
-    <textarea rows="4" readonly>
-{{ refused.text }}</textarea>
+    <textarea rows="4" readonly {% if lost %}data-unsaved{% endif %}>
+{{ refused.text if lost }}</textarea>
   </label>
 </section>
-{% endif %}
 {% if entries %}
 <ol class="stack" data-entries>
   {% set numbers = namespace(song=0) %}
@@ -60,13 +60,13 @@
         <input type="hidden" name="version" value="{{ held.version if held else setlist.version }}">
         {% if entry.song_id %}
         <label class="field">{{ _("Note for this setlist") }}
-          <textarea name="text" rows="3" maxlength="{{ setlists.MAX_NOTE }}">
+          <textarea name="text" rows="3" {% if held %}data-unsaved{% endif %} maxlength="{{ setlists.MAX_NOTE }}">
 {{ held.text if held else entry.text }}</textarea>
         </label>
         <button class="btn">{{ _("Save note") }}</button>
         {% else %}
         <label class="field">{{ _("Divider") }}
-          <input name="text" value="{{ held.text if held else entry.text }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
+          <input name="text" {% if held %}data-unsaved{% endif %} value="{{ held.text if held else entry.text }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
         </label>
         <button class="btn">{{ _("Save") }}</button>
         {% endif %}
@@ -86,7 +86,7 @@
 <form class="card" method="post" action="/setlists/{{ setlist.id }}/dividers">
   <input type="hidden" name="version" value="{{ refused.version if refusal("divider") else setlist.version }}">
   <label class="field">{{ _("New divider, such as “Set 2” or “Encore”") }}
-    <input name="text" value="{{ refused.text if refusal("divider") }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
+    <input name="text" {% if refusal("divider") %}data-unsaved{% endif %} value="{{ refused.text if refusal("divider") }}" maxlength="{{ setlists.MAX_DIVIDER }}" autocomplete="off" required>
   </label>
   <button class="btn">{{ _("Add divider") }}</button>
 </form>
@@ -95,7 +95,7 @@
   <form class="stack" method="post" action="/setlists/{{ setlist.id }}/rename">
     <input type="hidden" name="version" value="{{ refused.version if refusal("name") else setlist.version }}">
     <label class="field">{{ _("Name") }}
-      <input name="name" value="{{ refused.text if refusal("name") else setlist.name }}" maxlength="{{ setlists.MAX_NAME }}" autocomplete="off" required>
+      <input name="name" {% if refusal("name") %}data-unsaved{% endif %} value="{{ refused.text if refusal("name") else setlist.name }}" maxlength="{{ setlists.MAX_NAME }}" autocomplete="off" required>
     </label>
     <button class="btn">{{ _("Save name") }}</button>
   </form>

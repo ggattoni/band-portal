@@ -5,29 +5,42 @@ document.documentElement.classList.add("js"); // shows the handles
 const list = () => document.querySelector("[data-entries]");
 
 let waiting = 0; // moves that aren't saved yet
+let refusals = 0;
 let queue = Promise.resolve();
 
-// Show a page the server sent, keeping what was typed elsewhere but not saved.
+// Show a page the server sent, keeping what was typed but not saved. That includes
+// what the server itself put back after refusing it, and text whose entry is gone.
 function show(html) {
   const main = new DOMParser().parseFromString(html, "text/html").querySelector("main");
   if (!main) throw new Error(_("That didn't work. Try again."));
-  const typed = [...document.querySelectorAll("main [name]")]
-    .filter((field) => "defaultValue" in field && field.value !== field.defaultValue);
+  const typed = [...document.querySelectorAll("main form [name]")]
+    .filter((field) => "defaultValue" in field && ("unsaved" in field.dataset || field.value !== field.defaultValue));
+  const lost = document.querySelector("[data-lost]");
+  const texts = lost && !lost.hidden ? [lost.querySelector("textarea").value] : [];
   const open = [...document.querySelectorAll("main li details[open]")].map((one) => one.closest("li").id);
   document.querySelector("main").replaceWith(document.adoptNode(main));
   for (const id of open) document.getElementById(id)?.querySelector("details").setAttribute("open", "");
   for (const field of typed) {
     const form = main.querySelector(`form[action="${field.form.getAttribute("action")}"]`);
-    if (!form) continue;
-    form.elements[field.name].value = field.value;
-    form.closest("details")?.setAttribute("open", "");
+    if (form) {
+      const fresh = form.elements[field.name];
+      fresh.value = field.value;
+      fresh.dataset.unsaved = "";
+      form.closest("details")?.setAttribute("open", "");
+    } else if (field.value.trim()) texts.push(field.value);
   }
+  const box = main.querySelector("[data-lost]");
+  if (!box || !texts.length) return;
+  box.querySelector("textarea").value = texts.join("\n\n");
+  box.hidden = false;
 }
 
 // Save a move. `aim` gives the new number of the entry from the current order.
 function move(id, aim, { step = 0, undo = () => {} } = {}) {
   waiting += 1;
+  const before = refusals;
   queue = queue.then(async () => {
+    if (refusals !== before) return; // aimed at a list that has changed since
     const row = document.getElementById(id);
     if (!row) return; // removed by someone else
     const to = aim([...list().children].map((one) => one.id));
@@ -45,6 +58,7 @@ function move(id, aim, { step = 0, undo = () => {} } = {}) {
       }
       show(await response.text());
       if (!response.ok) {
+        refusals += 1;
         document.querySelector("main [role=alert]")?.scrollIntoView({ block: "center" });
       } else if (step) {
         // Keep it under the finger, for the next tap.
@@ -55,6 +69,7 @@ function move(id, aim, { step = 0, undo = () => {} } = {}) {
         (same.disabled ? (same === up ? down : up) : same).focus({ preventScroll: true });
       }
     } catch (error) {
+      refusals += 1;
       undo();
       const message = document.querySelector("[data-move-error]");
       message.textContent = error.message;
