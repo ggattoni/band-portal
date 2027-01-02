@@ -34,13 +34,15 @@ def gig(browser: Browser, name: str = "Summer party", **more) -> int:
 def change(browser: Browser, db, gig_id: int, **more):
     """Save a gig's form with something changed, as its page would send it."""
     now = gigs.find(db, gig_id)
+    pick = "keep" if now.copy_id else now.setlist_id or "none"
     data = {
+        "seen": pick,
         "name": now.name,
         "place": now.place,
         "date": now.date or "",
         "time": now.time or "",
         "note": now.note,
-        "setlist": "keep" if now.copy_id else now.setlist_id or "none",
+        "setlist": pick,
         "version": now.version,
     }
     return browser.post(f"/gigs/{gig_id}", data=data | more)
@@ -343,6 +345,45 @@ def test_copies_stay_with_their_gig(member, db, kept) -> None:
     assert len(setlists.list_shared(db)) == 2
     member.post(f"/gigs/{kept}/delete")
     assert member.get(f"/setlists/{copy}").status_code == 404
+
+
+def chosen(page: str) -> list[str]:
+    """Return which setlist the form on a page holds, and which one it saw."""
+    option = re.findall(r'<option value="(\w+)"\s+selected', page)
+    return option + re.findall(r'name="seen" value="(\w+)"', page)
+
+
+def test_an_untouched_setlist_never_drops_a_copy(member, db, full) -> None:
+    """The copy may be made after the form was opened."""
+    one = gig(member, date="2027-07-09", setlist=full)
+    assert chosen(member.get(f"/gigs/{one}").text) == [str(full)] * 2
+    CHANGES["remove"](member, db, full)
+    before = shown(db, one)
+    old = {"setlist": full, "seen": full}
+    refused = change(member, db, one, time="late", **old)
+    assert refused.status_code == 400
+    assert chosen(refused.text) == ["keep"] * 2
+    assert change(member, db, one, note="Great night", **old).status_code == 303
+    assert gigs.find(db, one).note == "Great night"
+    assert shown(db, one) == before
+    # Giving it a date to come still warns.
+    assert change(member, db, one, date="", **old).status_code == 409
+
+
+def test_a_refused_form_never_falls_back_to_no_setlist(member, db, full, kept) -> None:
+    old = gigs.find(db, kept).version
+    drop = setlists.find(db, own(db, kept)).version
+    assert change(member, db, kept, setlist=full, drop=drop).status_code == 303
+    stale = {"note": "Loud", "version": old, "seen": "keep"}
+    late = change(member, db, kept, setlist="keep", **stale)
+    assert late.status_code == 409
+    assert chosen(late.text) == [str(full)] * 2
+    # A setlist they chose themselves, but someone deleted.
+    late = change(member, db, kept, setlist="99", **stale)
+    assert chosen(late.text) == [str(full)] * 2
+    # One that is still there stays chosen.
+    late = change(member, db, kept, setlist="new", **stale)
+    assert chosen(late.text) == ["new", str(full)]
 
 
 # Other pages

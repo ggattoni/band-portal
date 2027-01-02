@@ -214,14 +214,19 @@ def edit(
     pick: Pick,
     version: int,
     drop: int | None = None,
+    seen: Pick | None = None,
 ) -> None:
     """Change a gig, if it's still the `version` being edited.
 
+    `seen` is what the form offered as the current pick. Leaving it as it was changes
+    nothing, even if the gig got its own copy since.
     `drop` is the version of its own copy that the member agreed to lose.
     """
     details = _clean(details)
     with transaction(db):
         gig = find(db, gig_id)
+        if pick == seen:
+            pick = gig.pick
         now = Details(gig.name, gig.place, gig.date or "", gig.time or "", gig.note)
         if now == details and pick == gig.pick:
             return

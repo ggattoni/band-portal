@@ -15,6 +15,7 @@
   <summary class="link">{{ _("Edit gig") }}</summary>
   <form class="flex flex-col gap-4" method="post" action="/gigs/{{ gig.id }}">
     <input type="hidden" name="version" value="{{ form.version }}">
+    <input type="hidden" name="seen" value="{{ form.seen }}">
     {% call parts.gig_fields(form, shared) %}
     {% if gig.copy_id %}<option value="keep" {% if form.setlist == "keep" %}selected{% endif %}>{{ _("Keep what was played") }}</option>{% endif %}
     {% endcall %}
