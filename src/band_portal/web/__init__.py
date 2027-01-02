@@ -21,7 +21,16 @@ from band_portal.errors import PortalError
 from band_portal.i18n import N_
 from band_portal.i18n import gettext as _
 from band_portal.jobs import Jobs
-from band_portal.web import account, band, login, material, members, setlists, songs
+from band_portal.web import (
+    account,
+    band,
+    gigs,
+    login,
+    material,
+    members,
+    setlists,
+    songs,
+)
 from band_portal.web.dependencies import GoTo
 from band_portal.web.responses import PACKAGE, error_response, see
 from band_portal.web.slow import SlowBodies
@@ -195,6 +204,6 @@ def create_app(config: Config) -> FastAPI:
 
     app.add_middleware(SlowBodies)
     # The band's /uploads/logo comes before the songs' /uploads/{song_id}.
-    for group in (login, band, songs, setlists, material, account, members):
+    for group in (login, band, songs, gigs, setlists, material, account, members):
         app.include_router(group.router)
     return app

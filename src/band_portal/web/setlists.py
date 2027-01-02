@@ -1,13 +1,13 @@
 """Everything about setlists."""
 
 import sqlite3
-from typing import Annotated, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 
 from fastapi import APIRouter, Depends, Form, Request
 from pydantic import Field
 from starlette.responses import Response
 
-from band_portal import setlists, songs
+from band_portal import gigs, setlists, songs
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
 from band_portal.songs import Stage
@@ -47,6 +47,20 @@ def setlists_page(
     return member_page(request, db, session, "setlists.html", context, error)
 
 
+def setlist_context(
+    db: sqlite3.Connection, setlist_id: int | None, *, past: bool
+) -> dict[str, Any]:
+    """Collect what is in a setlist. Stages don't matter once it was played."""
+    found = setlists.entries(db, setlist_id) if setlist_id else []
+    return {
+        "entries": found,
+        "length": setlists.length(found),
+        "parts_of": setlists.part_lengths(found),
+        "not_ready": 0 if past else setlists.not_ready(found),
+        "marks": not past,
+    }
+
+
 def setlist_page(
     request: Request,
     db: sqlite3.Connection,
@@ -61,14 +75,11 @@ def setlist_page(
     if refused and error and error.status == 409:
         # They now see the newer setlist, so may change it.
         refused = refused._replace(version=setlist.version)
-    found = setlists.entries(db, setlist_id)
     context = {
         "setlist": setlist,
-        "entries": found,
-        "length": setlists.length(found),
-        "parts_of": setlists.part_lengths(found),
-        "not_ready": setlists.not_ready(found),
+        "used_by": gigs.using(db, setlist_id),
         "refused": refused,
+        **setlist_context(db, setlist_id, past=setlist.gig_id is not None),
     }
     return member_page(request, db, session, "setlist.html", context, error)
 

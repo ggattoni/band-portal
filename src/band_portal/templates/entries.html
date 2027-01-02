@@ -39,3 +39,15 @@
 {% macro arrow(path) %}
 <svg class="size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
 {% endmacro %}
+
+{# Without anything to change it. #}
+{% macro plain(entries, parts_of, marks) %}
+<ol class="stack">
+  {% set numbers = namespace(song=0) %}
+  {% for entry in entries %}
+  <li>{% if entry.song_id %}{% set numbers.song = numbers.song + 1 %}{{ song(entry, numbers.song, marks) }}{% else %}{{ divider(entry, parts_of[entry.id]) }}{% endif %}</li>
+  {% else %}
+  <li class="text-muted">{{ _("No songs yet.") }}</li>
+  {% endfor %}
+</ol>
+{% endmacro %}

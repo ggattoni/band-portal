@@ -8,6 +8,9 @@
 <a class="link self-start" href="/setlists">{{ _("Setlists") }}</a>
 <h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
 {{ lists.summary(length, not_ready) }}
+{% if used_by %}
+<p class="text-sm wrap-anywhere">{{ _("Used by") }} {% for gig in used_by %}<a class="underline" href="/gigs/{{ gig.id }}">{{ gig.name }}</a>{% if gig.date %} ({{ gig.date | date }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>
+{% endif %}
 {{ parts.alert(error, notice) }}
 <p class="rounded-xl bg-danger-soft p-4" role="alert" data-move-error hidden></p>
 {% if refused and refused.form == "text" and refused.entry_id not in entries | map(attribute="id") | list %}
@@ -32,7 +35,7 @@
       <div class="min-w-0 flex-1">
         {% if entry.song_id %}
         {% set numbers.song = numbers.song + 1 %}
-        {{ lists.song(entry, numbers.song) }}
+        {{ lists.song(entry, numbers.song, marks) }}
         {% else %}
         {{ lists.divider(entry, parts_of[entry.id]) }}
         {% endif %}

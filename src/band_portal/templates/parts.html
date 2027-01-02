@@ -134,3 +134,53 @@
   </div>
 </li>
 {% endmacro %}
+
+{% macro gig_tabs(current) %}
+<nav class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2" aria-label="{{ _("Gigs and setlists") }}">
+  {% for name, path, text in (("upcoming", "/gigs", _("Upcoming")), ("past", "/gigs?when=past", _("Past")), ("setlists", "/setlists", _("Setlists"))) %}
+  <a class="pill" href="{{ path }}" {% if name == current %}aria-current="page"{% endif %}>{{ text }}</a>
+  {% endfor %}
+</nav>
+{% endmacro %}
+
+{# Like "Sat 10 Jul 2027, 21:30". #}
+{% macro gig_time(gig) %}{{ gig.date | date if gig.date else _("Date to be decided") }}{% if gig.time %}, {{ gig.time }}{% endif %}{% endmacro %}
+
+{% macro gig_card(gig) %}
+<a class="block rounded-2xl bg-card p-4 wrap-anywhere" href="/gigs/{{ gig.id }}">
+  <span class="block text-lg font-bold">{{ gig.name }}</span>
+  <span class="block">{{ gig_time(gig) }}</span>
+  {% if gig.place %}<span class="block">{{ gig.place }}</span>{% endif %}
+  {{ caller() if caller }}
+</a>
+{% endmacro %}
+
+{% macro gig_fields(form, shared) %}
+{% set details = form.details %}
+<label class="field">{{ _("Name") }}
+  <input name="name" value="{{ details.name }}" maxlength="{{ gigs.MAX_NAME }}" autocomplete="off" required>
+</label>
+<label class="field">{{ _("Place (optional)") }}
+  <input name="place" value="{{ details.place }}" maxlength="{{ gigs.MAX_PLACE }}" autocomplete="off">
+</label>
+<div class="grid grid-cols-2 gap-3">
+  <label class="field min-w-0">{{ _("Date (optional)") }}
+    <input class="w-full min-w-0" name="date" type="date" value="{{ details.date }}">
+  </label>
+  <label class="field min-w-0">{{ _("Start (optional)") }}
+    <input class="w-full min-w-0" name="time" type="time" value="{{ details.time }}">
+  </label>
+</div>
+<label class="field">{{ _("Setlist") }}
+  <select name="setlist">
+    {{ caller() if caller }}
+    <option value="none" {% if form.setlist == "none" %}selected{% endif %}>{{ _("None yet") }}</option>
+    <option value="new" {% if form.setlist == "new" %}selected{% endif %}>{{ _("Start a new one") }}</option>
+    {% for setlist in shared %}<option value="{{ setlist.id }}" {% if form.setlist == setlist.id | string %}selected{% endif %}>{{ setlist.name }}</option>{% endfor %}
+  </select>
+</label>
+<label class="field">{{ _("Note (optional)") }}
+  <textarea name="note" rows="4" maxlength="{{ gigs.MAX_NOTE }}" placeholder="{{ _("Soundcheck, load-in, who to call") }}">
+{{ details.note }}</textarea>
+</label>
+{% endmacro %}

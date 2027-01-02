@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ _("Add a gig") }}{% endblock %}
+{% block main %}
+<h1 class="text-3xl font-bold">{{ _("Add a gig") }}</h1>
+{{ parts.alert(error) }}
+<form class="card" method="post" action="/gigs/new">
+  {{ parts.gig_fields(form, shared) }}
+  <button class="btn btn-main">{{ _("Add gig") }}</button>
+</form>
+{% endblock %}
