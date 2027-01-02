@@ -25,7 +25,7 @@
   <span class="min-w-6 text-right text-muted">{{ number }}</span>
   <div class="min-w-0 flex-1 wrap-anywhere">
     <a class="font-semibold" href="/songs/{{ entry.song_id }}">{{ entry.title }}</a>
-    {% if entry.artist %}<span class="hint">{{ entry.artist }}</span>{% endif %}
+    {% if entry.artist %}<span class="hint block">{{ entry.artist }}</span>{% endif %}
     {% if marks and entry.stage != "repertoire" %}<span class="rounded-full border border-line px-2 text-sm whitespace-nowrap" data-stage>{{ entry.stage | label }}</span>{% endif %}
     {% if entry.text %}<p class="text-sm whitespace-pre-wrap">{{ entry.text }}</p>{% endif %}
   </div>
