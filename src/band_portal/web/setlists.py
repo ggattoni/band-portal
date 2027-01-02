@@ -202,3 +202,30 @@ def remove(
     except PortalError as error:
         return setlist_page(request, db, session, setlist_id, error)
     return see(f"/setlists/{setlist_id}?done=setlist")
+
+
+@router.post("/setlists/{setlist_id}/duplicate")
+def duplicate(db: Db, _session: Session, setlist_id: RowId) -> Response:
+    return see(f"/setlists/{setlists.duplicate(db, setlist_id)}?done=duplicated")
+
+
+@router.post("/setlists/{setlist_id}/delete")
+def delete(request: Request, db: Db, session: Session, setlist_id: RowId) -> Response:
+    try:
+        setlists.delete(db, setlist_id)
+    except PortalError as error:
+        return setlist_page(request, db, session, setlist_id, error)
+    return see("/setlists?done=setlist-deleted")
+
+
+@router.get("/setlists/{setlist_id}/print")
+def print_setlist(
+    request: Request, db: Db, session: Session, setlist_id: RowId
+) -> Response:
+    context = {
+        "heading": setlists.find(db, setlist_id).name,
+        "lines": [],
+        "entries": setlists.entries(db, setlist_id),
+        "back": f"/setlists/{setlist_id}",
+    }
+    return member_page(request, db, session, "print.html", context)

@@ -86,4 +86,11 @@
     <button class="btn">{{ _("Save name") }}</button>
   </form>
 </details>
+<div class="grid grid-cols-2 gap-2">
+  <a class="btn" href="/setlists/{{ setlist.id }}/print">{{ _("Print") }}</a>
+  <form class="contents" method="post" action="/setlists/{{ setlist.id }}/duplicate"><button class="btn">{{ _("Duplicate") }}</button></form>
+</div>
+<form method="post" action="/setlists/{{ setlist.id }}/delete" data-confirm="{{ _("Delete this setlist for good? It can't be undone.") }}">
+  <button class="link">{{ _("Delete setlist") }}</button>
+</form>
 {% endblock %}

@@ -263,3 +263,41 @@ def remove(
         db.execute("DELETE FROM setlist_entries WHERE id = ?", (entry_id,))
         order.remove(entry_id)
         _save_order(db, order)
+
+
+# Copying and deleting
+
+
+def _copy(
+    db: sqlite3.Connection, source: Setlist, name: str, gig_id: int | None = None
+) -> int:
+    """Copy a setlist, for a gig to keep if given. Call it in a transaction."""
+    copy_id = db.execute(
+        "INSERT INTO setlists (name, gig_id) VALUES (?, ?) RETURNING id", (name, gig_id)
+    ).fetchone()[0]
+    db.execute(
+        "INSERT INTO setlist_entries (setlist_id, position, song_id, text)"
+        " SELECT ?, position, song_id, text FROM setlist_entries WHERE setlist_id = ?",
+        (copy_id, source.id),
+    )
+    return copy_id
+
+
+def duplicate(db: sqlite3.Connection, setlist_id: int) -> int:
+    """Copy a setlist into a new one that any gig can use."""
+    with transaction(db):
+        source = find(db, setlist_id)
+        name = source.name
+        while form_length(copy := _("{name} (copy)").format(name=name)) > MAX_NAME:
+            name = name[:-1]
+        return _copy(db, source, copy)
+
+
+def delete(db: sqlite3.Connection, setlist_id: int) -> None:
+    """Delete a setlist for good."""
+    with transaction(db):
+        if find(db, setlist_id).gig_id:
+            raise PortalError(
+                _("A gig keeps this setlist as what was played. Change the gig."), 409
+            )
+        db.execute("DELETE FROM setlists WHERE id = ?", (setlist_id,))
