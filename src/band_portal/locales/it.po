@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:50+0100\n"
+"POT-Creation-Date: 2027-01-02 11:51+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -990,6 +990,10 @@ msgid "Choose what you play"
 msgstr "Scegli che cosa suoni"
 
 #: src/band_portal/templates/home.html
+msgid "Next gig"
+msgstr "Prossimo concerto"
+
+#: src/band_portal/templates/home.html
 msgid "Songs to learn"
 msgstr "Brani da imparare"
 
@@ -1382,7 +1386,7 @@ msgid "Past"
 msgstr "Passati"
 
 #: src/band_portal/templates/parts.html src/band_portal/templates/setlist.html
-#: src/band_portal/templates/setlists.html
+#: src/band_portal/templates/setlists.html src/band_portal/templates/song.html
 msgid "Setlists"
 msgstr "Scalette"
 

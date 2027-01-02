@@ -1,10 +1,17 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
+{% import "entries.html" as lists %}
 {% block title %}{{ _("Home") }}{% endblock %}
 {% block main %}
 {{ parts.identity(band) }}
 <p class="text-sm text-muted">{% if plays %}{% trans instruments=plays | map("instrument") | join(", ") %}You play {{ instruments }}{% endtrans %}{% else %}<a class="link" href="/account#instruments">{{ _("Choose what you play") }}</a>{% endif %}</p>
 {{ parts.alert(error, notice) }}
+{% if next_gig %}
+<section class="stack">
+  <h2 class="text-xl font-bold">{{ _("Next gig") }}</h2>
+  {% call parts.gig_card(next_gig) %}{% if not_ready %}<span class="block text-sm font-semibold">{{ lists.warning(not_ready) }}</span>{% endif %}{% endcall %}
+</section>
+{% endif %}
 <section class="stack">
   <h1 class="text-3xl font-bold">{{ _("Songs to learn") }}</h1>
   {% for song, own in to_learn %}
