@@ -109,6 +109,11 @@ def upcoming(db: sqlite3.Connection) -> list[Gig]:
     return [Gig(**row) for row in rows]
 
 
+def next_gig(db: sqlite3.Connection) -> Gig | None:
+    """Return the first gig from today on, among those with a date."""
+    return next((gig for gig in upcoming(db) if gig.date), None)
+
+
 def past(db: sqlite3.Connection) -> list[Gig]:
     """List the gigs that were played, latest first."""
     rows = db.execute(

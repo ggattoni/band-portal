@@ -128,6 +128,14 @@
   <p class="hint">{{ _("Other members can't see it.") }}</p>
   {% call note_form("personal-note", personal_note, refused if refused and not refused.is_shared else none, _("Add a personal note")) %}{% endcall %}
 </section>
+{% if setlists_with_it %}
+<section class="card">
+  <h2>{{ _("Setlists") }}</h2>
+  <ul>
+    {% for setlist in setlists_with_it %}<li><a class="link wrap-anywhere" href="/setlists/{{ setlist.id }}">{{ setlist.name }}</a></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 <section class="card">
   <h2>{{ _("About") }}</h2>
   {% if not details %}

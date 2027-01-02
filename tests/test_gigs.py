@@ -343,3 +343,31 @@ def test_copies_stay_with_their_gig(member, db, kept) -> None:
     assert len(setlists.list_shared(db)) == 2
     member.post(f"/gigs/{kept}/delete")
     assert member.get(f"/setlists/{copy}").status_code == 404
+
+
+# Other pages
+
+
+def test_home_shows_the_next_gig(member, full) -> None:
+    gig(member, "Old", date="2027-07-09", setlist=full)
+    gig(member, "Undated")
+    assert "Next gig" not in member.get("/").text
+    gig(member, "Later", date="2027-08-01")
+    more = {"time": "21:30", "place": "Pier", "setlist": full}
+    gig(member, "Tonight", date="2027-07-10", **more)
+    page = member.get("/").text
+    for text in ("Next gig", "Tonight", "Sat 10 Jul 2027", "21:30", "Pier"):
+        assert text in page
+    assert "3 songs aren't in the repertoire" in page
+    assert "Later" not in page
+    assert page.index("Next gig") < page.index("Songs to learn")
+
+
+def test_a_song_lists_its_setlists(member, db, full) -> None:
+    past = gig(member, date="2027-07-09", setlist=full)
+    member.post(f"/gigs/{past}/correct")
+    page = member.get("/songs/1").text
+    assert page.count("Summer set") == 1
+    assert f'href="/setlists/{full}"' in page
+    member.post(f"/setlists/{full}/delete")
+    assert "Setlists" not in member.get("/songs/1").text

@@ -6,7 +6,7 @@ from typing import Annotated, NamedTuple
 from fastapi import APIRouter, Depends, Form, Request
 from starlette.responses import Response
 
-from band_portal import accounts, material, songs, youtube
+from band_portal import accounts, gigs, material, setlists, songs, youtube
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
 from band_portal.songs import Choice, SimilarSongsError, Song, Stage
@@ -113,6 +113,7 @@ def song_page(
         "trash": material.list_files(db, song_id, deleted=True),
         "part": part,
         "instruments": material.instruments(db),
+        "setlists_with_it": setlists.containing(db, song_id),
     }
     return member_page(request, db, session, "song.html", context, error)
 
@@ -125,7 +126,15 @@ def home(request: Request, db: Db, session: Session) -> Response:
     to_learn = [
         (song, parts.get(song.id, [])) for song in songs.list_songs(db, "rehearsing")
     ]
+    next_gig = gigs.next_gig(db)
+    to_play = (
+        setlists.entries(db, next_gig.shown_id)
+        if next_gig and next_gig.shown_id
+        else []
+    )
     context = {
+        "next_gig": next_gig,
+        "not_ready": setlists.not_ready(to_play),
         "plays": plays,
         "to_learn": to_learn,
         "recent": material.recent(db, RECENT),

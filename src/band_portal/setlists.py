@@ -78,6 +78,17 @@ def list_shared(db: sqlite3.Connection) -> list[Setlist]:
     return [Setlist(**row) for row in rows]
 
 
+def containing(db: sqlite3.Connection, song_id: int) -> list[Setlist]:
+    """List the shared setlists with a song by name."""
+    rows = db.execute(
+        f"{SETLIST} WHERE gig_id IS NULL AND id IN"
+        " (SELECT setlist_id FROM setlist_entries WHERE song_id = ?)"
+        " ORDER BY name COLLATE NOCASE, id",
+        (song_id,),
+    )
+    return [Setlist(**row) for row in rows]
+
+
 def entries(db: sqlite3.Connection, setlist_id: int) -> list[Entry]:
     """List what is in a setlist, in order."""
     rows = db.execute(
