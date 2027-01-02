@@ -4,15 +4,26 @@ import sqlite3
 from typing import Annotated, Literal, NamedTuple
 
 from fastapi import APIRouter, Form, Request
+from pydantic import Field
 from starlette.responses import Response
 
-from band_portal import setlists
+from band_portal import setlists, songs
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
+from band_portal.songs import Stage
 from band_portal.web.dependencies import Db, RowId, Session
 from band_portal.web.responses import member_page, see
 
 router = APIRouter()
+# The likeliest songs first.
+PICK_ORDER: tuple[Stage, ...] = (
+    "repertoire",
+    "rehearsing",
+    "approved",
+    "proposed",
+    "retired",
+    "archived",
+)
 
 
 class Refused(NamedTuple):
@@ -49,7 +60,15 @@ def setlist_page(
     if refused and error and error.status == 409:
         # They now see the newer setlist, so may change it.
         refused = refused._replace(version=setlist.version)
-    context = {"setlist": setlist, "refused": refused}
+    found = setlists.entries(db, setlist_id)
+    context = {
+        "setlist": setlist,
+        "entries": found,
+        "length": setlists.length(found),
+        "parts_of": setlists.part_lengths(found),
+        "not_ready": setlists.not_ready(found),
+        "refused": refused,
+    }
     return member_page(request, db, session, "setlist.html", context, error)
 
 
@@ -88,4 +107,29 @@ def rename(
     except PortalError as error:
         refused = Refused("name", name, version)
         return setlist_page(request, db, session, setlist_id, error, refused=refused)
+    return see(f"/setlists/{setlist_id}?done=setlist")
+
+
+@router.get("/setlists/{setlist_id}/add")
+def pick_songs(
+    request: Request, db: Db, session: Session, setlist_id: RowId
+) -> Response:
+    context = {
+        "setlist": setlists.find(db, setlist_id),
+        "there": {entry.song_id for entry in setlists.entries(db, setlist_id)},
+        "choices": {stage: songs.list_songs(db, stage) for stage in PICK_ORDER},
+    }
+    return member_page(request, db, session, "add_songs.html", context)
+
+
+@router.post("/setlists/{setlist_id}/add")
+def add_songs(
+    db: Db,
+    _session: Session,
+    setlist_id: RowId,
+    song: Annotated[
+        list[Annotated[int, Field(ge=1, le=2**63 - 1)]] | None, Form()
+    ] = None,
+) -> Response:
+    setlists.add_songs(db, setlist_id, song or [])
     return see(f"/setlists/{setlist_id}?done=setlist")

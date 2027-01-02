@@ -45,7 +45,7 @@ def list_routes(app) -> list[tuple[str, str]]:
 def test_impossible_ids_are_not_found(app, admin, number) -> None:
     """A link can contain numbers that SQLite can't hold."""
     found = [(method, path) for method, path in list_routes(app) if "_id}" in path]
-    assert len(found) == 23
+    assert len(found) == 25
     data = {"title": "x", "artist": "", "note": "x", "version": 0, "label": "x"}
     data |= {"stage": "approved", "choice": "yes", "value": "true", "instrument": ""}
     for method, path in found:

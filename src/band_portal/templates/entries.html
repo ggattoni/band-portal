@@ -1,0 +1,37 @@
+{# What is in a setlist, for its own page and the pages of gigs. #}
+
+{# Like "about 48 min, 2 songs without a length". #}
+{% macro length(known) %}
+{%- if known.seconds %}{% trans minutes=[1, (known.seconds / 60) | round | int] | max %}about {{ minutes }} min{% endtrans %}{% endif %}
+{%- if known.seconds and known.missing %}, {% endif %}
+{%- if known.missing %}{% trans count=known.missing %}{{ count }} song without a length{% pluralize %}{{ count }} songs without a length{% endtrans %}{% endif %}
+{%- endmacro %}
+
+{% macro warning(not_ready) %}
+{%- if not_ready %}{% trans count=not_ready %}{{ count }} song isn't in the repertoire{% pluralize %}{{ count }} songs aren't in the repertoire{% endtrans %}{% endif %}
+{%- endmacro %}
+
+{% macro summary(known, not_ready) %}
+{% if known.seconds or known.missing %}
+<div class="text-sm">
+  <p class="text-muted">{{ length(known) }}</p>
+  {% if not_ready %}<p class="font-semibold">{{ warning(not_ready) }}</p>{% endif %}
+</div>
+{% endif %}
+{% endmacro %}
+
+{% macro song(entry, number, marks=True) %}
+<div class="flex items-baseline gap-3">
+  <span class="min-w-6 text-right text-muted">{{ number }}</span>
+  <div class="min-w-0 flex-1 wrap-anywhere">
+    <a class="font-semibold" href="/songs/{{ entry.song_id }}">{{ entry.title }}</a>
+    {% if entry.artist %}<span class="hint">{{ entry.artist }}</span>{% endif %}
+    {% if marks and entry.stage != "repertoire" %}<span class="rounded-full border border-line px-2 text-sm whitespace-nowrap" data-stage>{{ entry.stage | label }}</span>{% endif %}
+    {% if entry.text %}<p class="text-sm whitespace-pre-wrap">{{ entry.text }}</p>{% endif %}
+  </div>
+</div>
+{% endmacro %}
+
+{% macro divider(entry, known) %}
+<p class="wrap-anywhere"><span class="font-bold text-accent">{{ entry.text }}</span> <span class="hint">{{ length(known) }}</span></p>
+{% endmacro %}
