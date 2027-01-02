@@ -3,12 +3,12 @@
 import sqlite3
 from collections.abc import Mapping
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from babel.dates import format_date
+from babel import dates
 from babel.lists import format_list
 from babel.numbers import format_decimal
 from fastapi import Request
@@ -19,6 +19,7 @@ from starlette.responses import Response
 from band_portal import (
     accounts,
     band,
+    gigs,
     i18n,
     material,
     passwords,
@@ -60,6 +61,8 @@ NOTICES = {
     "band": N_("Band saved."),
     "language": N_("Language saved."),
     "unlinked": N_("Link removed."),
+    "gig": N_("Gig saved."),
+    "gig-deleted": N_("Gig deleted."),
     "setlist": N_("Setlist saved."),
     "duplicated": N_("This is the copy. Give it a name of its own."),
     "setlist-deleted": N_("Setlist deleted."),
@@ -89,7 +92,13 @@ def format_label(word: str) -> str:
 def format_day(seconds: int) -> str:
     """Write a date like 5 Jan 2027, in the time zone the host set with TZ."""
     day = datetime.fromtimestamp(seconds, UTC).astimezone()
-    return format_date(day, "d MMM y", locale=i18n.current())
+    return dates.format_date(day, "d MMM y", locale=i18n.current())
+
+
+def format_date(day: str) -> str:
+    """Write the date of a gig, like Sat 10 Jul 2027."""
+    written = date.fromisoformat(day)
+    return dates.format_date(written, "EEE d MMM y", locale=i18n.current())
 
 
 def format_size(size: int) -> str:
@@ -134,6 +143,7 @@ templates.env.install_gettext_callables(  # ty: ignore[missing-attribute]
 MODULES: dict[str, Any] = {  # for their limits and lists
     "accounts": accounts,
     "bands": band,
+    "gigs": gigs,
     "material": material,
     "passwords": passwords,
     "setlists": setlists,
@@ -146,6 +156,7 @@ templates.env.filters["choices"] = format_choices
 templates.env.filters["instrument"] = accounts.shown_instrument
 templates.env.filters["label"] = format_label
 templates.env.filters["day"] = format_day
+templates.env.filters["date"] = format_date
 templates.env.filters["size"] = format_size
 templates.env.filters["duration"] = format_duration
 

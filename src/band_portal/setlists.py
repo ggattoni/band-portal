@@ -1,8 +1,10 @@
 """Setlists: reusable, ordered lists of songs for gigs."""
 
 import sqlite3
+import time
 from collections.abc import Iterable
 from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from band_portal import songs
 from band_portal.db import transaction
@@ -49,6 +51,12 @@ class Length:
 
 
 SETLIST = "SELECT id, name, version, gig_id FROM setlists"
+
+
+def today(now: float | None = None) -> str:
+    """Return the day like 2027-07-10, in the time zone the host set with TZ."""
+    moment = time.time() if now is None else now
+    return datetime.fromtimestamp(moment, UTC).astimezone().date().isoformat()
 
 
 # Reading
@@ -294,10 +302,23 @@ def duplicate(db: sqlite3.Connection, setlist_id: int) -> int:
 
 
 def delete(db: sqlite3.Connection, setlist_id: int) -> None:
-    """Delete a setlist for good."""
+    """Delete a setlist for good, unless a gig to come uses it."""
     with transaction(db):
         if find(db, setlist_id).gig_id:
             raise PortalError(
                 _("A gig keeps this setlist as what was played. Change the gig."), 409
+            )
+        names = db.execute(
+            "SELECT name FROM gigs WHERE setlist_id = ?"
+            " AND (date IS NULL OR date >= ?) ORDER BY date IS NULL, date, id",
+            (setlist_id, today()),
+        ).fetchall()
+        if names:
+            raise PortalError(
+                _(
+                    "It can't be deleted while these gigs use it: {gigs}. Choose"
+                    " another setlist there first."
+                ).format(gigs=", ".join(row["name"] for row in names)),
+                409,
             )
         db.execute("DELETE FROM setlists WHERE id = ?", (setlist_id,))

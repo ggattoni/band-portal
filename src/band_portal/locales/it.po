@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:45+0100\n"
+"POT-Creation-Date: 2027-01-02 11:48+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -160,6 +160,35 @@ msgstr "Il logo è cambiato. Ricarica la pagina prima di modificarlo di nuovo."
 #: src/band_portal/band.py src/band_portal/web/__init__.py
 msgid "This page doesn't exist."
 msgstr "Questa pagina non esiste."
+
+#: src/band_portal/gigs.py
+msgid "This gig doesn't exist."
+msgstr "Questo concerto non esiste."
+
+#: src/band_portal/gigs.py
+msgid "Give the gig a name."
+msgstr "Dai un nome al concerto."
+
+#: src/band_portal/gigs.py
+#, python-brace-format
+msgid "Use at most {name} characters for the name and {place} for the place."
+msgstr "Usa al massimo {name} caratteri per il nome e {place} per il luogo."
+
+#: src/band_portal/gigs.py
+msgid "Write the date like 2027-07-10."
+msgstr "Scrivi la data come 2027-07-10."
+
+#: src/band_portal/gigs.py
+msgid "Write the time like 21:30."
+msgstr "Scrivi l'ora come 21:30."
+
+#: src/band_portal/gigs.py src/band_portal/web/gigs.py
+msgid "Choose one of the setlists."
+msgstr "Scegli una delle scalette."
+
+#: src/band_portal/gigs.py
+msgid "Someone changed this gig while you were editing. What you see above is new. Yours isn't saved yet."
+msgstr "Qualcuno ha modificato questo concerto mentre lo modificavi. Quello che vedi sopra è nuovo. Le tue modifiche non sono ancora salvate."
 
 #: src/band_portal/material.py
 msgid "Full score"
@@ -327,6 +356,11 @@ msgstr "{name} (copia)"
 #: src/band_portal/setlists.py
 msgid "A gig keeps this setlist as what was played. Change the gig."
 msgstr "Un concerto conserva questa scaletta come ciò che è stato suonato. Modifica il concerto."
+
+#: src/band_portal/setlists.py
+#, python-brace-format
+msgid "It can't be deleted while these gigs use it: {gigs}. Choose another setlist there first."
+msgstr "Non si può eliminare finché la usano questi concerti: {gigs}. Prima scegli lì un'altra scaletta."
 
 #: src/band_portal/songs.py
 msgid "This song doesn't exist."
@@ -833,6 +867,11 @@ msgstr "Brani"
 msgid "waiting for your vote"
 msgstr "in attesa del tuo voto"
 
+#: src/band_portal/templates/base.html src/band_portal/templates/gig.html
+#: src/band_portal/templates/gigs.html
+msgid "Gigs"
+msgstr "Concerti"
+
 #: src/band_portal/templates/base.html src/band_portal/templates/members.html
 msgid "Members"
 msgstr "Membri"
@@ -856,6 +895,11 @@ msgid_plural "%(count)s songs aren't in the repertoire"
 msgstr[0] "%(count)s brano non è in repertorio"
 msgstr[1] "%(count)s brani non sono in repertorio"
 
+#: src/band_portal/templates/entries.html
+#: src/band_portal/templates/setlist.html
+msgid "No songs yet."
+msgstr "Ancora nessun brano."
+
 #: src/band_portal/templates/error.html
 msgid "Something went wrong"
 msgstr "Qualcosa è andato storto"
@@ -863,6 +907,54 @@ msgstr "Qualcosa è andato storto"
 #: src/band_portal/templates/error.html
 msgid "Go to the portal"
 msgstr "Vai al portale"
+
+#: src/band_portal/templates/gig.html src/band_portal/templates/gigs.html
+msgid "Past gigs"
+msgstr "Concerti passati"
+
+#: src/band_portal/templates/gig.html
+msgid "Edit gig"
+msgstr "Modifica concerto"
+
+#: src/band_portal/templates/gig.html
+msgid "Save gig"
+msgstr "Salva concerto"
+
+#: src/band_portal/templates/gig.html
+msgid "Edit setlist"
+msgstr "Modifica scaletta"
+
+#: src/band_portal/templates/gig.html src/band_portal/templates/setlist.html
+msgid "Print"
+msgstr "Stampa"
+
+#: src/band_portal/templates/gig.html
+msgid "No setlist yet. Choose one or start a new one in “Edit gig”."
+msgstr "Ancora nessuna scaletta. Scegline una o iniziane una nuova in “Modifica concerto”."
+
+#: src/band_portal/templates/gig.html
+msgid "Delete this gig for good? It can't be undone."
+msgstr "Eliminare per sempre questo concerto? Non si può annullare."
+
+#: src/band_portal/templates/gig.html
+msgid "Delete gig"
+msgstr "Elimina concerto"
+
+#: src/band_portal/templates/gigs.html src/band_portal/templates/new_gig.html
+msgid "Add a gig"
+msgstr "Aggiungi un concerto"
+
+#: src/band_portal/templates/gigs.html src/band_portal/templates/parts.html
+msgid "Date to be decided"
+msgstr "Data da decidere"
+
+#: src/band_portal/templates/gigs.html
+msgid "No past gigs yet."
+msgstr "Ancora nessun concerto passato."
+
+#: src/band_portal/templates/gigs.html
+msgid "No gigs planned."
+msgstr "Nessun concerto in programma."
 
 #: src/band_portal/templates/home.html
 #, python-format
@@ -1109,6 +1201,10 @@ msgstr "Blocca"
 msgid "Block %(name)s and sign them out? If they're an admin, this will remove their admin role. Unblocking won't restore it."
 msgstr "Bloccare %(name)s e chiudere le sue sessioni? Se è admin, perderà il ruolo. Lo sblocco non lo ripristinerà."
 
+#: src/band_portal/templates/new_gig.html
+msgid "Add gig"
+msgstr "Aggiungi concerto"
+
 #: src/band_portal/templates/new_song.html src/band_portal/templates/songs.html
 msgid "Add a song"
 msgstr "Aggiungi un brano"
@@ -1249,6 +1345,60 @@ msgstr "Sostituisci con un altro file"
 msgid "Move to trash"
 msgstr "Sposta nel cestino"
 
+#: src/band_portal/templates/parts.html
+msgid "Gigs and setlists"
+msgstr "Concerti e scalette"
+
+#: src/band_portal/templates/parts.html
+msgid "Upcoming"
+msgstr "In programma"
+
+#: src/band_portal/templates/parts.html
+msgid "Past"
+msgstr "Passati"
+
+#: src/band_portal/templates/parts.html src/band_portal/templates/setlist.html
+#: src/band_portal/templates/setlists.html
+msgid "Setlists"
+msgstr "Scalette"
+
+#: src/band_portal/templates/parts.html src/band_portal/templates/setlist.html
+#: src/band_portal/templates/setlists.html
+msgid "Name"
+msgstr "Nome"
+
+#: src/band_portal/templates/parts.html
+msgid "Place (optional)"
+msgstr "Luogo (facoltativo)"
+
+#: src/band_portal/templates/parts.html
+msgid "Date (optional)"
+msgstr "Data (facoltativa)"
+
+#: src/band_portal/templates/parts.html
+msgid "Start (optional)"
+msgstr "Inizio (facoltativo)"
+
+#: src/band_portal/templates/parts.html
+msgid "Setlist"
+msgstr "Scaletta"
+
+#: src/band_portal/templates/parts.html
+msgid "None yet"
+msgstr "Ancora nessuna"
+
+#: src/band_portal/templates/parts.html
+msgid "Start a new one"
+msgstr "Iniziane una nuova"
+
+#: src/band_portal/templates/parts.html
+msgid "Note (optional)"
+msgstr "Nota (facoltativa)"
+
+#: src/band_portal/templates/parts.html
+msgid "Soundcheck, load-in, who to call"
+msgstr "Soundcheck, scarico, chi chiamare"
+
 #: src/band_portal/templates/print.html
 msgid "Back"
 msgstr "Indietro"
@@ -1262,9 +1412,8 @@ msgid "Print or save as PDF"
 msgstr "Stampa o salva come PDF"
 
 #: src/band_portal/templates/setlist.html
-#: src/band_portal/templates/setlists.html
-msgid "Setlists"
-msgstr "Scalette"
+msgid "Used by"
+msgstr "Usata da"
 
 #: src/band_portal/templates/setlist.html
 msgid "Your text wasn't saved"
@@ -1309,25 +1458,12 @@ msgid "Remove from the setlist"
 msgstr "Togli dalla scaletta"
 
 #: src/band_portal/templates/setlist.html
-msgid "No songs yet."
-msgstr "Ancora nessun brano."
-
-#: src/band_portal/templates/setlist.html
 msgid "New divider, such as “Set 2” or “Encore”"
 msgstr "Nuovo divisore, per esempio “Seconda parte” o “Bis”"
 
 #: src/band_portal/templates/setlist.html
 msgid "Add divider"
 msgstr "Aggiungi divisore"
-
-#: src/band_portal/templates/setlist.html
-#: src/band_portal/templates/setlists.html
-msgid "Name"
-msgstr "Nome"
-
-#: src/band_portal/templates/setlist.html
-msgid "Print"
-msgstr "Stampa"
 
 #: src/band_portal/templates/setlist.html
 msgid "Duplicate"
@@ -1671,6 +1807,14 @@ msgstr "Lingua salvata."
 #: src/band_portal/web/responses.py
 msgid "Link removed."
 msgstr "Link rimosso."
+
+#: src/band_portal/web/responses.py
+msgid "Gig saved."
+msgstr "Concerto salvato."
+
+#: src/band_portal/web/responses.py
+msgid "Gig deleted."
+msgstr "Concerto eliminato."
 
 #: src/band_portal/web/responses.py
 msgid "Setlist saved."

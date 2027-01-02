@@ -3,6 +3,7 @@
 {% block title %}{{ _("Setlists") }}{% endblock %}
 {% block main %}
 <h1 class="text-3xl font-bold">{{ _("Setlists") }}</h1>
+{{ parts.gig_tabs("setlists") }}
 {{ parts.alert(error, notice) }}
 {% if shown %}
 <ul class="stack">

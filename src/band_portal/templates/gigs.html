@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% set heading = _("Past gigs") if when == "past" else _("Gigs") %}
+{% block title %}{{ heading }}{% endblock %}
+{% macro cards(gigs) %}
+<ul class="stack">
+  {% for gig in gigs %}
+  <li>{% call parts.gig_card(gig) %}{% if gig.setlist_name %}<span class="hint block">{{ gig.setlist_name }}</span>{% endif %}{% endcall %}</li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% block main %}
+<div class="flex items-center justify-between gap-3">
+  <h1 class="text-3xl font-bold">{{ heading }}</h1>
+  <a class="btn btn-main" href="/gigs/new">{{ _("Add a gig") }}</a>
+</div>
+{{ parts.gig_tabs(when) }}
+{{ parts.alert(error, notice) }}
+{% if dated %}{{ cards(dated) }}{% endif %}
+{% if undated %}
+<section class="stack">
+  <h2 class="text-xl font-bold">{{ _("Date to be decided") }}</h2>
+  {{ cards(undated) }}
+</section>
+{% endif %}
+{% if not dated and not undated %}<p class="text-muted">{{ _("No past gigs yet.") if when == "past" else _("No gigs planned.") }}</p>{% endif %}
+{% endblock %}
