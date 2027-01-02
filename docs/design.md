@@ -9,7 +9,7 @@ Band Portal is a self-hosted web portal for one band. Members propose songs, vot
 - **Self-hosted.** Fonts and scripts are bundled. Outside services are optional, and the portal keeps working without them.
 - **Uploads are precious.** Files are kept exactly as uploaded, and nothing is deleted as a side effect of something else.
 
-## Release 1
+## Features
 
 ### Look
 
@@ -49,7 +49,7 @@ The login page may be reachable from the public internet, so login is designed f
 - Each Song has a Shared Note, and a Personal Note per Member. Notes keep their spaces and line breaks and use an equal-width font, so chords stay above their words unless a line is too long for the screen and wraps. If someone else saved the Shared Note, or the title and artist, first, the portal shows both versions instead of overwriting one.
 - Songs can't be deleted. Mistakes go to Archived.
 - Until Songs have pictures, each gets a cover drawn from its number.
-- The home screen starts with the Songs the Band is rehearsing and what there is for the Member's own Instruments, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
+- The home screen starts with the next Gig, then the Songs the Band is rehearsing and what there is for the Member's own Instruments, followed by Proposals that need their Vote and recently added material. The Songs tab shows how many Votes are waiting.
 
 ### Material
 
@@ -69,6 +69,21 @@ The login page may be reachable from the public internet, so login is designed f
 - The downloader skips formats known to exceed the limit before choosing a recording. An unexpected job failure postpones that job rather than holding up other Songs, provided the database can record the retry.
 - Files are limited to 200 MB each by default, and refused before the disk is full.
 - The portal doesn't check that files are what their names say. It only opens audio and PDF in the browser, and everything else is a download.
+
+### Gigs and setlists
+
+- A Setlist is reusable: several Gigs can use the same one. It holds Songs in any Stage and Dividers such as “Encore”, in the order they're played. A Song appears in it once. To change it for one night, duplicate it.
+- A Gig needs only a name. Its place, date, start time and note are optional, and it has one Setlist or none. Gigs without a date are listed under “Date to be decided”.
+- Any Member can create, change and delete both. Deleting is for good, and a Setlist can't be deleted while a Gig to come uses it.
+- Songs that aren't in the repertoire show their Stage, and the page counts them. Nothing stops anyone from adding them.
+- Each Song can have a note that belongs to that Setlist only. What matters for one night goes in the Gig's own note.
+- The length is an estimate from the Reference Tracks, in total and after each Divider, and says how many Songs have no known length. It doesn't include pauses.
+- **Past Gigs** keep what was played. A Gig is past once its day ends in the Band's time zone. Just before a shared Setlist is changed or deleted, every past Gig still showing it gets its own copy, which Members can correct without affecting other Gigs. Nothing has to run at midnight for this.
+- A past Gig moved to a later date follows the shared Setlist again. If that no longer exists, its copy becomes a shared one. Whenever a copy would be lost, the page warns first, and again if someone corrected the copy meanwhile.
+- One version covers a whole Setlist. Saving from an older page changes nothing, says so and keeps what was typed. Adding Songs always works, because it only adds to the end.
+- Songs are ordered by dragging a handle or with buttons, which also work without JavaScript. Each move is saved at once.
+- The printed page has large titles, Dividers and notes, which can be hidden. The browser's print dialog can save it as a PDF.
+- Home shows the next Gig, and a Song's page lists the shared Setlists it's in.
 
 ### Band identity
 
@@ -98,6 +113,6 @@ The login page may be reachable from the public internet, so login is designed f
 
 ## Later
 
-1. **Release 2:** Setlists.
-2. **Release 3:** rehearsal polls, optional Google Calendar sync, notifications.
-3. **After that:** a stem player with mute and solo, then automatic stem separation.
+1. **Release 3:** rehearsal polls, optional Google Calendar sync, notifications.
+2. **After that:** a stem player with mute and solo, then automatic stem separation.
+3. A stage mode for reading a Setlist from a phone while playing.

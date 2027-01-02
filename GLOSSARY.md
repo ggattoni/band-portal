@@ -64,6 +64,14 @@ Any other file kept with a Song.
 
 ### Performing
 
+**Gig**:
+One live performance, with a name and, once known, a place, date and time.
+_Avoid_: Live session, show, event
+
 **Setlist**:
-An ordered list of Songs for one gig.
+An ordered list of Songs and Dividers that several Gigs can use. A past Gig keeps its own copy.
 _Avoid_: Live session, playlist
+
+**Divider**:
+A line of text between the Songs of a Setlist, such as “Encore”.
+_Avoid_: Section, break
