@@ -2,12 +2,14 @@
 {% import "parts.html" as parts %}
 {% import "entries.html" as lists %}
 {% block title %}{{ setlist.name }}{% endblock %}
+{% block head %}<script src="/static/setlist.js" defer></script>{% endblock %}
 {% macro refusal(form) %}{{ "yes" if refused and refused.form == form }}{% endmacro %}
 {% block main %}
 <a class="link self-start" href="/setlists">{{ _("Setlists") }}</a>
 <h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
 {{ lists.summary(length, not_ready) }}
 {{ parts.alert(error, notice) }}
+<p class="rounded-xl bg-danger-soft p-4" role="alert" data-move-error hidden></p>
 {% if refused and refused.form == "text" and refused.entry_id not in entries | map(attribute="id") | list %}
 <section class="card">
   <h2>{{ _("Your text wasn't saved") }}</h2>
@@ -18,14 +20,15 @@
 </section>
 {% endif %}
 {% if entries %}
-<ol class="stack">
+<ol class="stack" data-entries>
   {% set numbers = namespace(song=0) %}
   {% for entry in entries %}
   {% set path = "/setlists/%s/entries/%s" % (setlist.id, entry.id) %}
   {% set held = refused if refused and refused.form == "text" and refused.entry_id == entry.id else none %}
   {% set what = entry.title or entry.text %}
-  <li id="entry-{{ entry.id }}" class="scroll-mt-4 rounded-2xl bg-card p-3">
+  <li id="entry-{{ entry.id }}" class="scroll-mt-4 rounded-2xl bg-card p-3 data-dragging:relative data-dragging:z-10 data-dragging:bg-raised data-dragging:shadow-xl">
     <div class="flex items-center gap-2">
+      <span class="-ml-2 hidden min-h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center text-muted in-[.js]:flex" data-handle aria-hidden="true">{{ lists.arrow("M5 8h14M5 12h14M5 16h14") }}</span>
       <div class="min-w-0 flex-1">
         {% if entry.song_id %}
         {% set numbers.song = numbers.song + 1 %}
@@ -41,7 +44,7 @@
       </form>
     </div>
     <details {% if held %}open{% endif %}>
-      <summary class="link">{{ _("Edit") if entry.text else _("Add a note") }}<span class="sr-only"> {{ what }}</span></summary>
+      <summary class="link">{{ _("Edit") }}<span class="sr-only"> {{ what }}</span></summary>
       <form class="stack" method="post" action="{{ path }}/text">
         <input type="hidden" name="version" value="{{ held.version if held else setlist.version }}">
         {% if entry.song_id %}

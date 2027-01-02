@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:43+0100\n"
+"POT-Creation-Date: 2027-01-02 11:45+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -422,12 +422,13 @@ msgstr "La registrazione scaricata è incompleta."
 msgid "The download took too long."
 msgstr "Il download ha richiesto troppo tempo."
 
-#: src/band_portal/static/app.js src/band_portal/static/upload.js
+#: src/band_portal/static/app.js src/band_portal/static/setlist.js
+#: src/band_portal/static/upload.js
 msgid "The connection was lost. Try again."
 msgstr "La connessione si è interrotta. Riprova."
 
 #: src/band_portal/static/app.js src/band_portal/static/logo.js
-#: src/band_portal/static/upload.js
+#: src/band_portal/static/setlist.js src/band_portal/static/upload.js
 msgid "That didn't work. Try again."
 msgstr "Non ha funzionato. Riprova."
 
@@ -1286,10 +1287,6 @@ msgstr "Sposta %(title)s in giù"
 #: src/band_portal/templates/setlist.html src/band_portal/templates/song.html
 msgid "Edit"
 msgstr "Modifica"
-
-#: src/band_portal/templates/setlist.html
-msgid "Add a note"
-msgstr "Aggiungi una nota"
 
 #: src/band_portal/templates/setlist.html
 msgid "Note for this setlist"
