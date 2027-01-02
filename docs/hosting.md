@@ -1,6 +1,6 @@
 # Hosting
 
-Band Portal runs as one container. Images for 64-bit Intel and AMD computers are [published on GitHub](https://github.com/ggattoni/band-portal/pkgs/container/band-portal), one for each version, such as `v0.1.0`. `latest` is the newest:
+Band Portal runs as one container. Images for 64-bit Intel and AMD computers are [published on GitHub](https://github.com/ggattoni/band-portal/pkgs/container/band-portal), one for each version, such as `v0.2.0`. `latest` is the newest:
 
 ```bash
 docker pull ghcr.io/ggattoni/band-portal:latest
