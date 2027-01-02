@@ -35,3 +35,7 @@
 {% macro divider(entry, known) %}
 <p class="wrap-anywhere"><span class="font-bold text-accent">{{ entry.text }}</span> <span class="hint">{{ length(known) }}</span></p>
 {% endmacro %}
+
+{% macro arrow(path) %}
+<svg class="size-5" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="{{ path }}"/></svg>
+{% endmacro %}

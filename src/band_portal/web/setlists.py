@@ -3,7 +3,7 @@
 import sqlite3
 from typing import Annotated, Literal, NamedTuple
 
-from fastapi import APIRouter, Form, Request
+from fastapi import APIRouter, Depends, Form, Request
 from pydantic import Field
 from starlette.responses import Response
 
@@ -11,7 +11,7 @@ from band_portal import setlists, songs
 from band_portal.accounts import CurrentMember
 from band_portal.errors import PortalError
 from band_portal.songs import Stage
-from band_portal.web.dependencies import Db, RowId, Session
+from band_portal.web.dependencies import Db, RowId, Session, sent
 from band_portal.web.responses import member_page, see
 
 router = APIRouter()
@@ -29,9 +29,10 @@ PICK_ORDER: tuple[Stage, ...] = (
 class Refused(NamedTuple):
     """What a form on the setlist's page held, when it was refused."""
 
-    form: Literal["name"]
+    form: Literal["name", "divider", "text"]
     text: str
     version: int  # of the setlist it may change
+    entry_id: int | None = None
 
 
 def setlists_page(
@@ -132,4 +133,72 @@ def add_songs(
     ] = None,
 ) -> Response:
     setlists.add_songs(db, setlist_id, song or [])
+    return see(f"/setlists/{setlist_id}?done=setlist")
+
+
+@router.post("/setlists/{setlist_id}/dividers")
+def add_divider(
+    request: Request,
+    db: Db,
+    session: Session,
+    setlist_id: RowId,
+    version: Annotated[int, Form()],
+    text: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        setlists.add_divider(db, setlist_id, text, version)
+    except PortalError as error:
+        refused = Refused("divider", text, version)
+        return setlist_page(request, db, session, setlist_id, error, refused=refused)
+    return see(f"/setlists/{setlist_id}?done=setlist")
+
+
+@router.post("/setlists/{setlist_id}/entries/{entry_id}/text")
+def set_text(
+    request: Request,
+    db: Db,
+    session: Session,
+    setlist_id: RowId,
+    entry_id: RowId,
+    version: Annotated[int, Form()],
+    text: Annotated[str, Depends(sent("text"))],
+) -> Response:
+    try:
+        setlists.set_text(db, setlist_id, entry_id, text, version)
+    except PortalError as error:
+        refused = Refused("text", text, version, entry_id)
+        return setlist_page(request, db, session, setlist_id, error, refused=refused)
+    return see(f"/setlists/{setlist_id}?done=setlist#entry-{entry_id}")
+
+
+@router.post("/setlists/{setlist_id}/entries/{entry_id}/move")
+def move(
+    request: Request,
+    db: Db,
+    session: Session,
+    setlist_id: RowId,
+    entry_id: RowId,
+    to: Annotated[int, Form()],
+    version: Annotated[int, Form()],
+) -> Response:
+    try:
+        setlists.move(db, setlist_id, entry_id, to, version)
+    except PortalError as error:
+        return setlist_page(request, db, session, setlist_id, error)
+    return see(f"/setlists/{setlist_id}#entry-{entry_id}")
+
+
+@router.post("/setlists/{setlist_id}/entries/{entry_id}/remove")
+def remove(
+    request: Request,
+    db: Db,
+    session: Session,
+    setlist_id: RowId,
+    entry_id: RowId,
+    version: Annotated[int, Form()],
+) -> Response:
+    try:
+        setlists.remove(db, setlist_id, entry_id, version)
+    except PortalError as error:
+        return setlist_page(request, db, session, setlist_id, error)
     return see(f"/setlists/{setlist_id}?done=setlist")

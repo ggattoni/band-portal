@@ -3,6 +3,8 @@
 import re
 from itertools import count
 
+import pytest
+
 from band_portal import setlists, songs
 from band_portal.db import migrate
 from band_portal.setlists import Entry, Length
@@ -23,6 +25,12 @@ def put(browser: Browser, setlist: int, *chosen: int) -> None:
 
 def titles(db, setlist: int) -> list[str]:
     return [entry.title or entry.text for entry in setlists.entries(db, setlist)]
+
+
+def act(browser: Browser, db, setlist: int, entry: int, what: str, **data):
+    """Use one of an entry's forms, by default on an up-to-date page."""
+    data = {"version": setlists.find(db, setlist).version, **data}
+    return browser.post(f"/setlists/{setlist}/entries/{entry}/{what}", data=data)
 
 
 def record(db, song: int, seconds: float | None) -> None:
@@ -152,3 +160,79 @@ def test_the_picker_lists_every_stage(admin, member) -> None:
     assert places == sorted(places)
     assert page.count('name="song"') == 6
     assert page.count("disabled") == 1
+
+
+# Ordering, dividers and notes
+
+
+@pytest.mark.parametrize(
+    ("start", "to", "order"),
+    [
+        (0, 1, "Two One Three"),
+        (2, 0, "Three One Two"),
+        (0, 2, "Two Three One"),
+        (0, -1, "One Two Three"),
+        (2, 3, "One Two Three"),
+        (1, 10**30, "One Three Two"),
+    ],
+)
+def test_moving(member, db, full, start, to, order) -> None:
+    entry = setlists.entries(db, full)[start].id
+    reply = act(member, db, full, entry, "move", to=to)
+    assert reply.headers["location"] == f"/setlists/{full}#entry-{entry}"
+    assert titles(db, full) == order.split()
+
+
+def test_dividers_sit_anywhere(member, db, full) -> None:
+    data = {"text": " Set  2 ", "version": setlists.find(db, full).version}
+    assert member.post(f"/setlists/{full}/dividers", data=data).status_code == 303
+    assert member.post(f"/setlists/{full}/dividers", data=data).status_code == 409
+    act(member, db, full, setlists.entries(db, full)[3].id, "move", to=1)
+    assert titles(db, full) == ["One", "Set 2", "Two", "Three"]
+    divider = setlists.entries(db, full)[1].id
+    assert act(member, db, full, divider, "text", text=" ").status_code == 400
+    assert act(member, db, full, divider, "text", text="x" * 101).status_code == 400
+    assert act(member, db, full, divider, "text", text="Encore").status_code == 303
+    assert titles(db, full)[1] == "Encore"
+
+
+def test_song_notes_belong_to_one_setlist(member, db, full) -> None:
+    entry = setlists.entries(db, full)[0]
+    assert entry.song_id
+    note = "Skip the <i>solo</i>\r\nthen stop"
+    assert act(member, db, full, entry.id, "text", text=note).status_code == 303
+    page = member.get(f"/setlists/{full}").text
+    assert "Skip the &lt;i&gt;solo&lt;/i&gt;\nthen stop" in page
+    assert songs.find(db, entry.song_id).shared_note == ""
+    another = new(member, "Another")
+    put(member, another, entry.song_id)
+    assert setlists.entries(db, another)[0].text == ""
+    long = act(member, db, full, entry.id, "text", text="x" * 501)
+    assert long.status_code == 400
+    assert "x" * 501 in long.text
+    assert act(member, db, full, entry.id, "text", other="").status_code == 400
+    assert act(member, db, full, entry.id, "text", text=" ").status_code == 303
+    assert setlists.entries(db, full)[0].text == ""
+
+
+def test_old_forms_change_nothing_and_keep_the_text(admin, member, db, full) -> None:
+    gone, other, _ = (entry.id for entry in setlists.entries(db, full))
+    old = setlists.find(db, full).version
+    assert act(admin, db, full, gone, "remove").status_code == 303
+    for entry in (gone, other):
+        late = act(member, db, full, entry, "text", text="Typed for long", version=old)
+        assert late.status_code == 409
+        assert "Typed for long" in late.text
+    for what, data in (("move", {"to": 1}), ("remove", {})):
+        reply = act(member, db, full, other, what, version=old, **data)
+        assert reply.status_code == 409
+    assert titles(db, full) == ["Two", "Three"]
+    assert setlists.entries(db, full)[0].text == ""
+
+
+def test_entries_of_another_setlist_are_refused(member, db, full) -> None:
+    entry = setlists.entries(db, full)[0].id
+    empty = new(member, "Empty")
+    for what, data in (("move", {"to": 1}), ("remove", {}), ("text", {"text": "x"})):
+        assert act(member, db, empty, entry, what, **data).status_code == 404
+    assert titles(db, full) == ["One", "Two", "Three"]
