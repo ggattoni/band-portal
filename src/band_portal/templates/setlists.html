@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ _("Setlists") }}{% endblock %}
+{% block main %}
+<h1 class="text-3xl font-bold">{{ _("Setlists") }}</h1>
+{{ parts.alert(error, notice) }}
+{% if shown %}
+<ul class="stack">
+  {% for setlist in shown %}
+  <li><a class="block rounded-2xl bg-card p-4 text-lg font-bold wrap-anywhere" href="/setlists/{{ setlist.id }}">{{ setlist.name }}</a></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted">{{ _("No setlists yet. Gigs can share the same one.") }}</p>
+{% endif %}
+<form class="card" method="post" action="/setlists/new">
+  <h2>{{ _("New setlist") }}</h2>
+  <label class="field">{{ _("Name") }}
+    <input name="name" value="{{ name }}" maxlength="{{ setlists.MAX_NAME }}" autocomplete="off" required>
+  </label>
+  <button class="btn btn-main">{{ _("Create setlist") }}</button>
+</form>
+{% endblock %}

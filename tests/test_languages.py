@@ -12,7 +12,7 @@ import band_portal
 from band_portal import accounts, i18n, material, youtube
 from band_portal.db import migrate
 from band_portal.web import responses
-from tests.conftest import Browser
+from tests.conftest import Browser, forget_setlists
 
 ROOT = Path(__file__).parent.parent
 PACKAGE = Path(band_portal.__file__).parent
@@ -174,6 +174,7 @@ def test_upgrade_merges_old_instrument_spellings(member, song, db, config) -> No
         [(marco, name) for name in ("Chitarra", "guitar", "Voce", "Banjo")],
     )
     db.execute("ALTER TABLE youtube DROP COLUMN external_message")
+    forget_setlists(db)
     db.execute("PRAGMA user_version = 10")
     migrate(config.database)
     assert accounts.instruments(db, marco) == ["Banjo", "Guitar", "Vocals"]
@@ -221,6 +222,7 @@ def test_file_names_are_understood_in_both_languages(app, db, italian) -> None:
 )
 def test_upgrade_of_old_download_failures(member, song, db, config, reason, translated):
     db.execute("ALTER TABLE youtube DROP COLUMN external_message")
+    forget_setlists(db)
     db.execute("PRAGMA user_version = 11")
     db.execute(
         "INSERT INTO youtube (song_id, video, state, message, added_by)"

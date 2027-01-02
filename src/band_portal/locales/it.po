@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2026-12-30 18:52+0100\n"
+"POT-Creation-Date: 2027-01-02 11:39+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -112,6 +112,7 @@ msgid "That member doesn't exist."
 msgstr "Questo membro non esiste."
 
 #: src/band_portal/accounts.py src/band_portal/band.py
+#: src/band_portal/setlists.py
 #, python-brace-format
 msgid "Use at most {limit} characters for the name."
 msgstr "Usa al massimo {limit} caratteri per il nome."
@@ -292,6 +293,18 @@ msgstr "Questa password è troppo facile da indovinare. Prova con alcune parole 
 #: src/band_portal/passwords.py
 msgid "Don't use your username in your password."
 msgstr "Non usare il tuo nome utente nella password."
+
+#: src/band_portal/setlists.py
+msgid "This setlist doesn't exist."
+msgstr "Questa scaletta non esiste."
+
+#: src/band_portal/setlists.py
+msgid "Someone changed this setlist while you were editing. You now see the new one. Your change isn't saved yet."
+msgstr "Qualcuno ha modificato questa scaletta mentre la modificavi. Ora vedi quella nuova. La tua modifica non è ancora salvata."
+
+#: src/band_portal/setlists.py
+msgid "Give the setlist a name."
+msgstr "Dai un nome alla scaletta."
 
 #: src/band_portal/songs.py
 msgid "This song doesn't exist."
@@ -532,6 +545,7 @@ msgid "Rename %(name)s"
 msgstr "Rinomina %(name)s"
 
 #: src/band_portal/templates/account.html
+#: src/band_portal/templates/setlist.html
 msgid "Rename"
 msgstr "Rinomina"
 
@@ -540,6 +554,7 @@ msgid "Name (optional)"
 msgstr "Nome (facoltativo)"
 
 #: src/band_portal/templates/account.html
+#: src/band_portal/templates/setlist.html
 msgid "Save name"
 msgstr "Salva nome"
 
@@ -1170,6 +1185,28 @@ msgstr "Sostituisci con un altro file"
 msgid "Move to trash"
 msgstr "Sposta nel cestino"
 
+#: src/band_portal/templates/setlist.html
+#: src/band_portal/templates/setlists.html
+msgid "Setlists"
+msgstr "Scalette"
+
+#: src/band_portal/templates/setlist.html
+#: src/band_portal/templates/setlists.html
+msgid "Name"
+msgstr "Nome"
+
+#: src/band_portal/templates/setlists.html
+msgid "No setlists yet. Gigs can share the same one."
+msgstr "Ancora nessuna scaletta. Più concerti possono usare la stessa."
+
+#: src/band_portal/templates/setlists.html
+msgid "New setlist"
+msgstr "Nuova scaletta"
+
+#: src/band_portal/templates/setlists.html
+msgid "Create setlist"
+msgstr "Crea scaletta"
+
 #: src/band_portal/templates/song.html
 msgid "Edit"
 msgstr "Modifica"
@@ -1384,6 +1421,10 @@ msgstr "Non ha funzionato."
 msgid "Something was missing. Try again."
 msgstr "Mancava qualcosa. Riprova."
 
+#: src/band_portal/web/band.py src/band_portal/web/material.py
+msgid "The upload was interrupted."
+msgstr "Il caricamento è stato interrotto."
+
 #: src/band_portal/web/dependencies.py
 msgid "Only admins can see this page."
 msgstr "Solo gli admin possono vedere questa pagina."
@@ -1395,10 +1436,6 @@ msgstr "Solo chi ha aggiunto questo file o un admin può sostituirlo."
 #: src/band_portal/web/material.py
 msgid "This file is empty."
 msgstr "Questo file è vuoto."
-
-#: src/band_portal/web/band.py src/band_portal/web/material.py
-msgid "The upload was interrupted."
-msgstr "Il caricamento è stato interrotto."
 
 #: src/band_portal/web/material.py
 msgid "This song has no stems yet."
@@ -1496,6 +1533,10 @@ msgstr "Lingua salvata."
 #: src/band_portal/web/responses.py
 msgid "Link removed."
 msgstr "Link rimosso."
+
+#: src/band_portal/web/responses.py
+msgid "Setlist saved."
+msgstr "Scaletta salvata."
 
 #: src/band_portal/web/responses.py
 msgid "Proposed"

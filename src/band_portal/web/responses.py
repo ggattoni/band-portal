@@ -16,7 +16,16 @@ from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from starlette.responses import Response
 
-from band_portal import accounts, band, i18n, material, passwords, songs, youtube
+from band_portal import (
+    accounts,
+    band,
+    i18n,
+    material,
+    passwords,
+    setlists,
+    songs,
+    youtube,
+)
 from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.db import connect
@@ -51,6 +60,7 @@ NOTICES = {
     "band": N_("Band saved."),
     "language": N_("Language saved."),
     "unlinked": N_("Link removed."),
+    "setlist": N_("Setlist saved."),
 }
 
 
@@ -124,6 +134,7 @@ MODULES: dict[str, Any] = {  # for their limits and lists
     "bands": band,
     "material": material,
     "passwords": passwords,
+    "setlists": setlists,
     "songs": songs,
     "youtube": youtube,
 }

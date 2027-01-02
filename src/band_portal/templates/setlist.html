@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ setlist.name }}{% endblock %}
+{% macro refusal(form) %}{{ "yes" if refused and refused.form == form }}{% endmacro %}
+{% block main %}
+<a class="link self-start" href="/setlists">{{ _("Setlists") }}</a>
+<h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
+{{ parts.alert(error, notice) }}
+<details class="card" {% if refusal("name") %}open{% endif %}>
+  <summary class="link">{{ _("Rename") }}</summary>
+  <form class="stack" method="post" action="/setlists/{{ setlist.id }}/rename">
+    <input type="hidden" name="version" value="{{ refused.version if refusal("name") else setlist.version }}">
+    <label class="field">{{ _("Name") }}
+      <input name="name" value="{{ refused.text if refusal("name") else setlist.name }}" maxlength="{{ setlists.MAX_NAME }}" autocomplete="off" required>
+    </label>
+    <button class="btn">{{ _("Save name") }}</button>
+  </form>
+</details>
+{% endblock %}

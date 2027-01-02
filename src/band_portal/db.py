@@ -186,6 +186,34 @@ MIGRATIONS = [
         ) AND message NOT GLOB
             'It''s live, still being processed, or larger than [0-9]* MB.';
     """,
+    """
+    CREATE TABLE gigs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        place TEXT NOT NULL,
+        date TEXT,  -- 2027-07-10 in the band's time zone, NULL if not decided
+        time TEXT,  -- 21:30
+        note TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 0,
+        setlist_id INTEGER REFERENCES setlists ON DELETE SET NULL  -- the shared one
+    ) STRICT;
+    CREATE INDEX gigs_setlist ON gigs (setlist_id);
+    CREATE TABLE setlists (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        version INTEGER NOT NULL DEFAULT 0,
+        gig_id INTEGER UNIQUE REFERENCES gigs ON DELETE CASCADE  -- on a past gig's copy
+    ) STRICT;
+    CREATE TABLE setlist_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        setlist_id INTEGER NOT NULL REFERENCES setlists ON DELETE CASCADE,
+        position INTEGER NOT NULL,
+        song_id INTEGER REFERENCES songs,  -- NULL for a divider
+        text TEXT NOT NULL,  -- a song's note, or what the divider says
+        UNIQUE (setlist_id, song_id),
+        CHECK (song_id IS NOT NULL OR text != '')
+    ) STRICT;
+    """,
 ]
 
 
