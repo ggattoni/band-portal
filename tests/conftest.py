@@ -74,6 +74,12 @@ def link_in(html: str) -> str:
     return match[1]
 
 
+def forget_setlists(db: sqlite3.Connection) -> None:
+    """Take the database back to before it had gigs and setlists."""
+    for table in ("setlist_entries", "setlists", "gigs"):
+        db.execute(f"DROP TABLE {table}")
+
+
 @pytest.fixture(autouse=True)
 def fast_hashing(monkeypatch: pytest.MonkeyPatch) -> None:
     """Hash cheaply. The real settings are checked in test_passwords."""
