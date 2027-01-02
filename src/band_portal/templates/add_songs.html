@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ _("Add songs") }}{% endblock %}
+{% block main %}
+<a class="link self-start wrap-anywhere" href="/setlists/{{ setlist.id }}">{{ setlist.name }}</a>
+<h1 class="text-3xl font-bold">{{ _("Add songs") }}</h1>
+<label class="field" data-search hidden>{{ _("Search") }}
+  <input type="search" autocomplete="off">
+</label>
+<form class="flex flex-col gap-6" method="post" action="/setlists/{{ setlist.id }}/add">
+  {% for stage, songs in choices.items() if songs %}
+  <fieldset class="stack">
+    <legend class="mb-3 text-xl font-bold">{{ stage | label }}</legend>
+    {% for song in songs %}
+    <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl bg-card p-3" data-words="{{ song.title }} {{ song.artist }}">
+      <input class="size-5 shrink-0 accent-accent" type="checkbox" name="song" value="{{ song.id }}" {% if song.id in there %}checked disabled{% endif %}>
+      <span class="min-w-0 wrap-anywhere"><span class="font-semibold">{{ song.title }}</span> <span class="hint">{{ song.artist }}{% if song.id in there %} {{ _("Already in the setlist") }}{% endif %}</span></span>
+    </label>
+    {% endfor %}
+  </fieldset>
+  {% else %}
+  <p class="text-muted">{{ _("The band has no songs yet.") }}</p>
+  {% endfor %}
+  <button class="btn btn-main sticky bottom-24">{{ _("Add to the setlist") }}</button>
+</form>
+{% endblock %}

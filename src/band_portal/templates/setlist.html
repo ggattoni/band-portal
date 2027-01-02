@@ -1,11 +1,31 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
+{% import "entries.html" as lists %}
 {% block title %}{{ setlist.name }}{% endblock %}
 {% macro refusal(form) %}{{ "yes" if refused and refused.form == form }}{% endmacro %}
 {% block main %}
 <a class="link self-start" href="/setlists">{{ _("Setlists") }}</a>
 <h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
+{{ lists.summary(length, not_ready) }}
 {{ parts.alert(error, notice) }}
+{% if entries %}
+<ol class="stack">
+  {% set numbers = namespace(song=0) %}
+  {% for entry in entries %}
+  <li id="entry-{{ entry.id }}" class="flex scroll-mt-4 flex-col gap-2 rounded-2xl bg-card p-3">
+    {% if entry.song_id %}
+    {% set numbers.song = numbers.song + 1 %}
+    {{ lists.song(entry, numbers.song) }}
+    {% else %}
+    {{ lists.divider(entry, parts_of[entry.id]) }}
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<p class="text-muted">{{ _("No songs yet.") }}</p>
+{% endif %}
+<a class="btn btn-main" href="/setlists/{{ setlist.id }}/add">{{ _("Add songs") }}</a>
 <details class="card" {% if refusal("name") %}open{% endif %}>
   <summary class="link">{{ _("Rename") }}</summary>
   <form class="stack" method="post" action="/setlists/{{ setlist.id }}/rename">

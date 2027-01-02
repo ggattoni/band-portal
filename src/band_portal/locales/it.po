@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:39+0100\n"
+"POT-Creation-Date: 2027-01-02 11:41+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -730,6 +730,27 @@ msgstr "Salva link"
 msgid "%(name)s added a link already. Only they or an admin can change it."
 msgstr "%(name)s ha già aggiunto un link. Solo chi l'ha aggiunto o un admin può cambiarlo."
 
+#: src/band_portal/templates/add_songs.html
+#: src/band_portal/templates/setlist.html
+msgid "Add songs"
+msgstr "Aggiungi brani"
+
+#: src/band_portal/templates/add_songs.html
+msgid "Search"
+msgstr "Cerca"
+
+#: src/band_portal/templates/add_songs.html
+msgid "Already in the setlist"
+msgstr "Già in scaletta"
+
+#: src/band_portal/templates/add_songs.html
+msgid "The band has no songs yet."
+msgstr "La band non ha ancora brani."
+
+#: src/band_portal/templates/add_songs.html
+msgid "Add to the setlist"
+msgstr "Aggiungi alla scaletta"
+
 #: src/band_portal/templates/band.html
 msgid "Name and color"
 msgstr "Nome e colore"
@@ -791,6 +812,25 @@ msgstr "in attesa del tuo voto"
 #: src/band_portal/templates/base.html src/band_portal/templates/members.html
 msgid "Members"
 msgstr "Membri"
+
+#: src/band_portal/templates/entries.html
+#, python-format
+msgid "about %(minutes)s min"
+msgstr "circa %(minutes)s min"
+
+#: src/band_portal/templates/entries.html
+#, python-format
+msgid "%(count)s song without a length"
+msgid_plural "%(count)s songs without a length"
+msgstr[0] "%(count)s brano senza durata"
+msgstr[1] "%(count)s brani senza durata"
+
+#: src/band_portal/templates/entries.html
+#, python-format
+msgid "%(count)s song isn't in the repertoire"
+msgid_plural "%(count)s songs aren't in the repertoire"
+msgstr[0] "%(count)s brano non è in repertorio"
+msgstr[1] "%(count)s brani non sono in repertorio"
 
 #: src/band_portal/templates/error.html
 msgid "Something went wrong"
@@ -1189,6 +1229,10 @@ msgstr "Sposta nel cestino"
 #: src/band_portal/templates/setlists.html
 msgid "Setlists"
 msgstr "Scalette"
+
+#: src/band_portal/templates/setlist.html
+msgid "No songs yet."
+msgstr "Ancora nessun brano."
 
 #: src/band_portal/templates/setlist.html
 #: src/band_portal/templates/setlists.html
