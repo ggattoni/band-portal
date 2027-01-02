@@ -83,6 +83,8 @@ def today(now: float | None = None) -> str:
 
 def find(db: sqlite3.Connection, setlist_id: int) -> Setlist:
     """Return a setlist."""
+    # Only a constant is added.
+    # nosemgrep: sqlalchemy-execute-raw-query  # noqa: ERA001
     row = db.execute(f"{LABELED} WHERE id = ?", (setlist_id,)).fetchone()
     if row is None:
         raise PortalError(_("This setlist doesn't exist."), 404)
@@ -91,6 +93,8 @@ def find(db: sqlite3.Connection, setlist_id: int) -> Setlist:
 
 def list_shared(db: sqlite3.Connection) -> list[Setlist]:
     """List the setlists any gig can use by name."""
+    # Only a constant is added.
+    # nosemgrep: formatted-sql-query, sqlalchemy-execute-raw-query
     rows = db.execute(
         f"{LABELED} WHERE gig_id IS NULL ORDER BY name COLLATE NOCASE, id"
     )
