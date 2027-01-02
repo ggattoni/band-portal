@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:42+0100\n"
+"POT-Creation-Date: 2027-01-02 11:43+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -318,6 +318,15 @@ msgstr "Usa al massimo {limit} caratteri per un divisore."
 #: src/band_portal/setlists.py
 msgid "This isn't in the setlist any more."
 msgstr "Questo non è più in scaletta."
+
+#: src/band_portal/setlists.py
+#, python-brace-format
+msgid "{name} (copy)"
+msgstr "{name} (copia)"
+
+#: src/band_portal/setlists.py
+msgid "A gig keeps this setlist as what was played. Change the gig."
+msgstr "Un concerto conserva questa scaletta come ciò che è stato suonato. Modifica il concerto."
 
 #: src/band_portal/songs.py
 msgid "This song doesn't exist."
@@ -1239,6 +1248,18 @@ msgstr "Sostituisci con un altro file"
 msgid "Move to trash"
 msgstr "Sposta nel cestino"
 
+#: src/band_portal/templates/print.html
+msgid "Back"
+msgstr "Indietro"
+
+#: src/band_portal/templates/print.html
+msgid "Show song notes"
+msgstr "Mostra le note dei brani"
+
+#: src/band_portal/templates/print.html
+msgid "Print or save as PDF"
+msgstr "Stampa o salva come PDF"
+
 #: src/band_portal/templates/setlist.html
 #: src/band_portal/templates/setlists.html
 msgid "Setlists"
@@ -1306,6 +1327,22 @@ msgstr "Aggiungi divisore"
 #: src/band_portal/templates/setlists.html
 msgid "Name"
 msgstr "Nome"
+
+#: src/band_portal/templates/setlist.html
+msgid "Print"
+msgstr "Stampa"
+
+#: src/band_portal/templates/setlist.html
+msgid "Duplicate"
+msgstr "Duplica"
+
+#: src/band_portal/templates/setlist.html
+msgid "Delete this setlist for good? It can't be undone."
+msgstr "Eliminare per sempre questa scaletta? Non si può annullare."
+
+#: src/band_portal/templates/setlist.html
+msgid "Delete setlist"
+msgstr "Elimina scaletta"
 
 #: src/band_portal/templates/setlists.html
 msgid "No setlists yet. Gigs can share the same one."
@@ -1641,6 +1678,14 @@ msgstr "Link rimosso."
 #: src/band_portal/web/responses.py
 msgid "Setlist saved."
 msgstr "Scaletta salvata."
+
+#: src/band_portal/web/responses.py
+msgid "This is the copy. Give it a name of its own."
+msgstr "Questa è la copia. Dalle un nome tutto suo."
+
+#: src/band_portal/web/responses.py
+msgid "Setlist deleted."
+msgstr "Scaletta eliminata."
 
 #: src/band_portal/web/responses.py
 msgid "Proposed"

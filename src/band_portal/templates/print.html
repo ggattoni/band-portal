@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>{{ heading }} · {{ band.name }}</title>
+<link rel="stylesheet" href="/static/app.css">
+<script type="application/json" id="texts">{{ script_texts | tojson }}</script>
+<script src="/static/app.js" defer></script>
+<script src="/static/setlist.js" defer></script>
+</head>
+<body class="group bg-white font-sans text-black">
+<main class="mx-auto max-w-3xl p-6 print:p-0">
+<div class="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 print:hidden">
+  <a class="inline-flex min-h-11 items-center underline" href="{{ back }}">{{ _("Back") }}</a>
+  <label class="flex min-h-11 cursor-pointer items-center gap-2"><input id="notes" class="size-5" type="checkbox" checked>{{ _("Show song notes") }}</label>
+  <button class="min-h-11 cursor-pointer rounded-lg bg-black px-4 font-semibold text-white" type="button" data-print hidden>{{ _("Print or save as PDF") }}</button>
+</div>
+<h1 class="text-2xl font-bold wrap-anywhere">{{ heading }}</h1>
+{% for line in lines %}<p class="wrap-anywhere">{{ line }}</p>{% endfor %}
+<ol class="mt-6 flex flex-col gap-3">
+  {% set numbers = namespace(song=0) %}
+  {% for entry in entries %}
+  <li class="break-inside-avoid">
+    {% if entry.song_id %}
+    {% set numbers.song = numbers.song + 1 %}
+    <div class="flex items-baseline gap-4">
+      <span class="w-12 shrink-0 text-right text-2xl tabular-nums">{{ numbers.song }}</span>
+      <div class="min-w-0 wrap-anywhere">
+        <p class="text-3xl font-bold">{{ entry.title }}</p>
+        {% if entry.text %}<p class="text-lg whitespace-pre-wrap group-has-[#notes:not(:checked)]:hidden">{{ entry.text }}</p>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <p class="mt-3 border-b-2 border-black pb-1 text-xl font-bold wrap-anywhere">{{ entry.text }}</p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ol>
+</main>
+</body>
+</html>

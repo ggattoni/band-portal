@@ -61,6 +61,8 @@ NOTICES = {
     "language": N_("Language saved."),
     "unlinked": N_("Link removed."),
     "setlist": N_("Setlist saved."),
+    "duplicated": N_("This is the copy. Give it a name of its own."),
+    "setlist-deleted": N_("Setlist deleted."),
 }
 
 

@@ -9,7 +9,7 @@ from band_portal import setlists, songs
 from band_portal.db import migrate
 from band_portal.setlists import Entry, Length
 from tests.conftest import Browser, forget_setlists
-from tests.test_songs import add, move
+from tests.test_songs import CLEF, add, move
 
 
 def new(browser: Browser, name: str = "Summer set") -> int:
@@ -236,3 +236,42 @@ def test_entries_of_another_setlist_are_refused(member, db, full) -> None:
     for what, data in (("move", {"to": 1}), ("remove", {}), ("text", {"text": "x"})):
         assert act(member, db, empty, entry, what, **data).status_code == 404
     assert titles(db, full) == ["One", "Two", "Three"]
+
+
+# Copies, deleting and paper
+
+
+def test_a_duplicate_is_independent(member, db, full) -> None:
+    act(member, db, full, setlists.entries(db, full)[0].id, "text", text="Slow")
+    reply = member.post(f"/setlists/{full}/duplicate")
+    copy = int(re.findall(r"\d+", reply.headers["location"])[0])
+    assert setlists.find(db, copy).name == "Summer set (copy)"
+    assert titles(db, copy) == ["One", "Two", "Three"]
+    first = setlists.entries(db, copy)[0]
+    assert first.text == "Slow"
+    act(member, db, copy, first.id, "remove")
+    assert titles(db, full) == ["One", "Two", "Three"]
+
+
+def test_a_long_name_is_shortened_when_duplicated(member, db) -> None:
+    setlist = new(member, CLEF * 50)
+    assert member.post(f"/setlists/{setlist}/duplicate").status_code == 303
+    names = [found.name for found in setlists.list_shared(db)]
+    assert CLEF * 46 + " (copy)" in names  # one more sign wouldn't fit
+
+
+def test_deleting_is_for_good(member, db, full) -> None:
+    assert 'data-confirm="' in member.get(f"/setlists/{full}").text
+    assert member.post(f"/setlists/{full}/delete").status_code == 303
+    assert member.get(f"/setlists/{full}").status_code == 404
+    assert db.execute("SELECT count(*) FROM setlist_entries").fetchone()[0] == 0
+    assert db.execute("SELECT count(*) FROM songs").fetchone()[0] == 3
+
+
+def test_the_printed_page_has_only_what_is_played(member, db, full) -> None:
+    act(member, db, full, setlists.entries(db, full)[0].id, "text", text="Slow")
+    page = member.get(f"/setlists/{full}/print").text
+    for text in ("Summer set", "One", "Slow"):
+        assert text in page
+    for text in ("Proposed", "without a length", "<nav"):
+        assert text not in page
