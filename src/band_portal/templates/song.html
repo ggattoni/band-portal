@@ -132,7 +132,7 @@
 <section class="card">
   <h2>{{ _("Setlists") }}</h2>
   <ul>
-    {% for setlist in setlists_with_it %}<li><a class="link wrap-anywhere" href="/setlists/{{ setlist.id }}">{{ setlist.name }}</a></li>{% endfor %}
+    {% for setlist in setlists_with_it %}<li><a class="link wrap-anywhere" href="/setlists/{{ setlist.id }}">{{ setlist.label }}</a></li>{% endfor %}
   </ul>
 </section>
 {% endif %}

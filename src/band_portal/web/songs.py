@@ -8,6 +8,7 @@ from starlette.responses import Response
 
 from band_portal import accounts, gigs, material, setlists, songs, youtube
 from band_portal.accounts import CurrentMember
+from band_portal.db import transaction
 from band_portal.errors import PortalError
 from band_portal.songs import Choice, SimilarSongsError, Song, Stage
 from band_portal.web.dependencies import Db, RowId, Session, Wake, sent
@@ -126,12 +127,13 @@ def home(request: Request, db: Db, session: Session) -> Response:
     to_learn = [
         (song, parts.get(song.id, [])) for song in songs.list_songs(db, "rehearsing")
     ]
-    next_gig = gigs.next_gig(db)
-    to_play = (
-        setlists.entries(db, next_gig.shown_id)
-        if next_gig and next_gig.shown_id
-        else []
-    )
+    with transaction(db, read_only=True):
+        next_gig = gigs.next_gig(db)
+        to_play = (
+            setlists.entries(db, next_gig.shown_id)
+            if next_gig and next_gig.shown_id
+            else []
+        )
     context = {
         "next_gig": next_gig,
         "not_ready": setlists.not_ready(to_play),

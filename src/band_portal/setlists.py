@@ -1,5 +1,6 @@
 """Setlists: reusable, ordered lists of songs for gigs."""
 
+import hashlib
 import sqlite3
 import time
 from collections.abc import Iterable
@@ -8,7 +9,7 @@ from datetime import UTC, datetime
 
 from band_portal import songs
 from band_portal.db import transaction
-from band_portal.errors import PortalError
+from band_portal.errors import AlreadyCreated, PortalError
 from band_portal.i18n import gettext as _
 from band_portal.songs import Stage
 from band_portal.text import form_length
@@ -27,6 +28,7 @@ class Setlist:
     name: str
     version: int  # of everything in it
     gig_id: int | None  # the gig whose own copy it is
+    label: str  # the name, disambiguated for display only
 
 
 @dataclass(frozen=True)
@@ -50,7 +52,24 @@ class Length:
     missing: int  # songs without a length
 
 
-SETLIST = "SELECT id, name, version, gig_id FROM setlists"
+# A literal name can already include "(#1)". Keep adding the same unique suffix
+# until the proposed label is not a shared name, even for a chain of collisions.
+LABELED = """
+    SELECT id, name, version, gig_id,
+        CASE WHEN gig_id IS NULL AND name IN (
+            SELECT name FROM setlists WHERE gig_id IS NULL
+            GROUP BY name HAVING count(*) > 1
+        ) THEN (
+            WITH RECURSIVE candidates(label) AS (
+                SELECT name || ' (#' || id || ')'
+                UNION ALL
+                SELECT label || ' (#' || id || ')' FROM candidates
+                WHERE label IN (SELECT name FROM setlists WHERE gig_id IS NULL)
+            )
+            SELECT label FROM candidates ORDER BY length(label) DESC LIMIT 1
+        ) ELSE name END AS label
+    FROM setlists
+"""
 
 
 def today(now: float | None = None) -> str:
@@ -64,7 +83,7 @@ def today(now: float | None = None) -> str:
 
 def find(db: sqlite3.Connection, setlist_id: int) -> Setlist:
     """Return a setlist."""
-    row = db.execute(f"{SETLIST} WHERE id = ?", (setlist_id,)).fetchone()
+    row = db.execute(f"{LABELED} WHERE id = ?", (setlist_id,)).fetchone()
     if row is None:
         raise PortalError(_("This setlist doesn't exist."), 404)
     return Setlist(**row)
@@ -73,7 +92,7 @@ def find(db: sqlite3.Connection, setlist_id: int) -> Setlist:
 def list_shared(db: sqlite3.Connection) -> list[Setlist]:
     """List the setlists any gig can use by name."""
     rows = db.execute(
-        f"{SETLIST} WHERE gig_id IS NULL ORDER BY name COLLATE NOCASE, id"
+        f"{LABELED} WHERE gig_id IS NULL ORDER BY name COLLATE NOCASE, id"
     )
     return [Setlist(**row) for row in rows]
 
@@ -81,7 +100,7 @@ def list_shared(db: sqlite3.Connection) -> list[Setlist]:
 def containing(db: sqlite3.Connection, song_id: int) -> list[Setlist]:
     """List the shared setlists with a song by name."""
     rows = db.execute(
-        f"{SETLIST} WHERE gig_id IS NULL AND id IN"
+        f"{LABELED} WHERE gig_id IS NULL AND id IN"
         " (SELECT setlist_id FROM setlist_entries WHERE song_id = ?)"
         " ORDER BY name COLLATE NOCASE, id",
         (song_id,),
@@ -127,12 +146,8 @@ def not_ready(entries: Iterable[Entry]) -> int:
 # Changing
 
 
-def _start_change(db: sqlite3.Connection, setlist_id: int, version: int | None) -> None:
-    """Prepare for a change. Call it in the transaction, before the first write.
-
-    `version` is the one the member saw. Without it, any will do.
-    """
-    if version not in (None, find(db, setlist_id).version):
+def _check_version(current: Setlist, version: int) -> None:
+    if current.version != version:
         raise PortalError(
             _(
                 "Someone changed this setlist while you were editing. You now see the"
@@ -140,6 +155,12 @@ def _start_change(db: sqlite3.Connection, setlist_id: int, version: int | None) 
             ),
             409,
         )
+
+
+def _start_change(db: sqlite3.Connection, setlist_id: int, version: int | None) -> None:
+    """Prepare for a change inside the transaction, checking any submitted version."""
+    if version is not None:
+        _check_version(find(db, setlist_id), version)
     _keep_played(db, setlist_id)
     db.execute("UPDATE setlists SET version = version + 1 WHERE id = ?", (setlist_id,))
 
@@ -154,9 +175,16 @@ def _keep_played(db: sqlite3.Connection, setlist_id: int) -> None:
         " (SELECT 1 FROM setlists WHERE gig_id = gigs.id)",
         (setlist_id, today()),
     ).fetchall()
+    if not played:
+        return
+    source = find(db, setlist_id)
     for gig in played:
-        source = find(db, setlist_id)
         copy(db, source, source.name, gig["id"])
+
+
+def field_stamp(value: str) -> str:
+    """Compare a refused form's original field with the current saved value."""
+    return hashlib.sha256(value.encode()).hexdigest()
 
 
 def clean_name(name: str) -> str:
@@ -177,6 +205,59 @@ def create(db: sqlite3.Connection, name: str, gig_id: int | None = None) -> int:
         "INSERT INTO setlists (name, gig_id) VALUES (?, ?) RETURNING id",
         (clean_name(name), gig_id),
     ).fetchone()[0]
+
+
+def original_setlist(db: sqlite3.Connection, submission: str) -> int | None:
+    """Find a still available setlist for the separate creation form."""
+    row = db.execute(
+        "SELECT s.id FROM setlist_submissions JOIN setlists s ON s.id = setlist_id"
+        " WHERE submission = ?",
+        (submission,),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def original_divider(
+    db: sqlite3.Connection, setlist_id: int, submission: str
+) -> int | None:
+    """Find the original divider if it is still in this setlist."""
+    row = db.execute(
+        "SELECT e.id FROM divider_submissions d JOIN setlist_entries e"
+        " ON e.id = d.entry_id WHERE d.submission = ? AND e.setlist_id = ?",
+        (submission, setlist_id),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def create_shared(db: sqlite3.Connection, name: str, submission: str) -> int:
+    """Replay a submitted form without deduplicating intentionally equal names."""
+    if not submission:
+        return create(db, name)
+    name = clean_name(name)
+    fingerprint = hashlib.sha256(name.encode()).digest()
+    with transaction(db):
+        receipt = db.execute(
+            "SELECT * FROM setlist_submissions WHERE submission = ?", (submission,)
+        ).fetchone()
+        if receipt:
+            try:
+                saved = find(db, receipt["setlist_id"])
+            except PortalError as error:
+                if error.status != 404:
+                    raise
+                raise AlreadyCreated(error.message, None, 404) from error
+            if receipt["fingerprint"] != fingerprint or saved.name != name:
+                raise AlreadyCreated(
+                    _("This setlist was already created. Check it before editing."),
+                    saved.id,
+                )
+            return saved.id
+        made = create(db, name)
+        db.execute(
+            "INSERT INTO setlist_submissions VALUES (?, ?, ?)",
+            (submission, fingerprint, made),
+        )
+        return made
 
 
 def rename(db: sqlite3.Connection, setlist_id: int, name: str, version: int) -> None:
@@ -223,18 +304,52 @@ def _clean_divider(text: str) -> str:
 
 
 def add_divider(
-    db: sqlite3.Connection, setlist_id: int, text: str, version: int
-) -> None:
-    """Add a divider at the end."""
+    db: sqlite3.Connection,
+    setlist_id: int,
+    text: str,
+    version: int,
+    submission: str = "",
+) -> int:
+    """Add a divider at the end and return its ID for the refreshed editor."""
     text = _clean_divider(text)
     with transaction(db):
+        if submission:
+            fingerprint = hashlib.sha256(text.encode()).digest()
+            # The first insertion advanced the version, so check its receipt first.
+            receipt = db.execute(
+                "SELECT * FROM divider_submissions WHERE submission = ?", (submission,)
+            ).fetchone()
+            if receipt:
+                row = db.execute(
+                    "SELECT text FROM setlist_entries WHERE id = ? AND setlist_id = ?",
+                    (receipt["entry_id"], setlist_id),
+                ).fetchone()
+                if (
+                    not row
+                    or receipt["fingerprint"] != fingerprint
+                    or row["text"] != text
+                ):
+                    raise AlreadyCreated(
+                        _(
+                            "This divider was already added. Check the setlist"
+                            " before adding another."
+                        ),
+                        receipt["entry_id"] if row else None,
+                    )
+                return receipt["entry_id"]
         _start_change(db, setlist_id, version)
-        db.execute(
+        added = db.execute(
             "INSERT INTO setlist_entries (setlist_id, position, text)"
             " VALUES (?, (SELECT count(*) FROM setlist_entries WHERE setlist_id = ?),"
-            " ?)",
+            " ?) RETURNING id",
             (setlist_id, setlist_id, text),
-        )
+        ).fetchone()[0]
+        if submission:
+            db.execute(
+                "INSERT INTO divider_submissions VALUES (?, ?, ?, ?)",
+                (submission, setlist_id, added, fingerprint),
+            )
+        return added
 
 
 def _find_entry(db: sqlite3.Connection, setlist_id: int, entry_id: int) -> Entry | None:
@@ -278,6 +393,7 @@ def move(
         order = [entry.id for entry in entries(db, setlist_id)]
         to = min(max(to, 0), len(order) - 1)
         if entry_id in order and order.index(entry_id) == to:
+            _check_version(find(db, setlist_id), version)
             return
         _start_change(db, setlist_id, version)
         if entry_id not in order:
@@ -288,17 +404,24 @@ def move(
 
 
 def remove(
-    db: sqlite3.Connection, setlist_id: int, entry_id: int, version: int
+    db: sqlite3.Connection,
+    setlist_id: int,
+    entry_id: int,
+    version: int,
+    *,
+    confirmed: bool = False,
 ) -> None:
     """Take a song or a divider out of a setlist."""
     with transaction(db):
-        order = [entry.id for entry in entries(db, setlist_id)]
+        found = entries(db, setlist_id)
         _start_change(db, setlist_id, version)
-        if entry_id not in order:
+        target = next((entry for entry in found if entry.id == entry_id), None)
+        if not target:
             raise _gone()
+        if target.song_id and target.text and not confirmed:
+            raise PortalError(_("Remove this song and its note from the setlist?"))
         db.execute("DELETE FROM setlist_entries WHERE id = ?", (entry_id,))
-        order.remove(entry_id)
-        _save_order(db, order)
+        _save_order(db, [entry.id for entry in found if entry.id != entry_id])
 
 
 # Copying and deleting
@@ -317,20 +440,41 @@ def copy(
     return copy_id
 
 
-def duplicate(db: sqlite3.Connection, setlist_id: int) -> int:
+def duplicate(
+    db: sqlite3.Connection, setlist_id: int, version: int, submission: str
+) -> int:
     """Copy a setlist into a new one that any gig can use."""
+    # Standalone creation fingerprints UTF-8 names, which never start with 0xff.
+    fingerprint = hashlib.sha256(b"\xff" + f"{setlist_id}:{version}".encode()).digest()
     with transaction(db):
+        receipt = db.execute(
+            "SELECT * FROM setlist_submissions WHERE submission = ?", (submission,)
+        ).fetchone()
+        if receipt:
+            if receipt["fingerprint"] != fingerprint:
+                raise PortalError(
+                    _("This setlist was already created. Check it before editing."), 409
+                )
+            return find(db, receipt["setlist_id"]).id
         source = find(db, setlist_id)
+        _check_version(source, version)
         name = source.name
         while form_length(title := _("{name} (copy)").format(name=name)) > MAX_NAME:
             name = name[:-1]
-        return copy(db, source, title)
+        made = copy(db, source, title)
+        db.execute(
+            "INSERT INTO setlist_submissions VALUES (?, ?, ?)",
+            (submission, fingerprint, made),
+        )
+        return made
 
 
-def delete(db: sqlite3.Connection, setlist_id: int) -> None:
+def delete(db: sqlite3.Connection, setlist_id: int, version: int) -> None:
     """Delete a setlist for good, unless a gig to come uses it."""
     with transaction(db):
-        if find(db, setlist_id).gig_id:
+        current = find(db, setlist_id)
+        _check_version(current, version)
+        if current.gig_id:
             raise PortalError(
                 _("A gig keeps this setlist as what was played. Change the gig."), 409
             )

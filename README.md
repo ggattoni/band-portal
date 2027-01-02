@@ -19,6 +19,7 @@ A self-hosted web portal for one band: propose songs, vote on them, keep the rec
 - Python 3.12
 - [uv](https://docs.astral.sh/uv/) for package management
 - [ffmpeg](https://ffmpeg.org/) (including ffprobe) for the test suite and YouTube downloads
+- Google Chrome for the Playwright editor tests (headless, no running portal needed)
 - [Deno](https://deno.com/) 2.3 or later for live YouTube downloads only
 
 ### Setup
@@ -41,6 +42,10 @@ Open the link it prints. Data goes in `data/`.
 
 ```bash
 make test
+
+# Gig and setlist browser tests (includes a temporary localhost portal)
+make css
+uv run pytest tests/test_setlist_browser.py
 
 # With coverage
 make test-cov

@@ -214,6 +214,30 @@ MIGRATIONS = [
         CHECK (song_id IS NOT NULL OR text != '')
     ) STRICT;
     """,
+    """
+    -- Keep the receipt even if the gig is deleted: retries must not recreate it.
+    CREATE TABLE gig_submissions (
+        submission TEXT PRIMARY KEY,
+        fingerprint BLOB NOT NULL,
+        gig_id INTEGER NOT NULL,
+        shown_id INTEGER
+    ) STRICT;
+    """,
+    """
+    CREATE TABLE setlist_submissions (
+        submission TEXT PRIMARY KEY,
+        fingerprint BLOB NOT NULL,
+        setlist_id INTEGER NOT NULL
+    ) STRICT;
+    """,
+    """
+    CREATE TABLE divider_submissions (
+        submission TEXT PRIMARY KEY,
+        setlist_id INTEGER NOT NULL REFERENCES setlists ON DELETE CASCADE,
+        entry_id INTEGER NOT NULL,
+        fingerprint BLOB NOT NULL
+    ) STRICT;
+    """,
 ]
 
 
@@ -232,9 +256,9 @@ def connect(path: Path) -> sqlite3.Connection:
 
 
 @contextmanager
-def transaction(db: sqlite3.Connection) -> Generator[None]:
-    """Hold the write lock, so checks and the writes they guard are one step."""
-    db.execute("BEGIN IMMEDIATE")
+def transaction(db: sqlite3.Connection, *, read_only: bool = False) -> Generator[None]:
+    """Read one snapshot, taking the write lock up front unless only reading."""
+    db.execute("BEGIN" if read_only else "BEGIN IMMEDIATE")
     try:
         yield
         db.execute("COMMIT")

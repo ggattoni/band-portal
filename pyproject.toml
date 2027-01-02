@@ -53,6 +53,7 @@ dev = [
     "cbor2>=6.3.0",
     "cryptography>=51.0.1",
     "httpx2>=2.18.3",
+    "playwright>=1.66.1",
 ]
 docs = [
     "zensical>=0.1.7",

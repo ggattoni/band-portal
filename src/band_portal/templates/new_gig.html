@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
 {% block title %}{{ _("Add a gig") }}{% endblock %}
+{% block head %}<script src="/static/setlist.js" defer></script>{% endblock %}
 {% block main %}
 <h1 class="text-3xl font-bold">{{ _("Add a gig") }}</h1>
 {{ parts.alert(error) }}
-<form class="card" method="post" action="/gigs/new">
+{{ parts.editor_status() }}
+<form class="card" method="post" action="/gigs/new" data-save data-gig='{{ baseline | tojson }}'>
+  <input type="hidden" name="submission" value="{{ submission }}">
   {{ parts.gig_fields(form, shared) }}
+  {% if separate %}
+  {{ parts.separate_creation(separate, _("Create a separate gig with these details"), "/gigs/" ~ original_id if original_id else none) }}
+  {% endif %}
   <button class="btn btn-main">{{ _("Add gig") }}</button>
 </form>
 {% endblock %}
