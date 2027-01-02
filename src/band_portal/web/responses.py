@@ -1,12 +1,14 @@
 """What pages share when they answer: templates, notices, redirects and errors."""
 
 import sqlite3
+from collections import Counter
 from collections.abc import Mapping
 from contextlib import closing
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+from uuid import uuid4
 
 from babel import dates
 from babel.lists import format_list
@@ -30,7 +32,7 @@ from band_portal import (
 from band_portal.accounts import CurrentMember
 from band_portal.config import Config
 from band_portal.db import connect
-from band_portal.errors import PortalError
+from band_portal.errors import AlreadyCreated, PortalError
 from band_portal.i18n import N_
 from band_portal.i18n import gettext as _
 
@@ -157,8 +159,24 @@ templates.env.filters["instrument"] = accounts.shown_instrument
 templates.env.filters["label"] = format_label
 templates.env.filters["day"] = format_day
 templates.env.filters["date"] = format_date
+templates.env.filters["counts"] = Counter
 templates.env.filters["size"] = format_size
 templates.env.filters["duration"] = format_duration
+
+
+def creation_context(
+    submission: str, separate: str, error: PortalError | None, original_id: int | None
+) -> dict[str, str | int | None]:
+    """Keep both IDs on validation errors. Only a consumed ID needs a new one."""
+    if isinstance(error, AlreadyCreated):
+        submission = separate or submission
+        separate = uuid4().hex
+        original_id = error.original_id
+    return {
+        "submission": submission or uuid4().hex,
+        "separate": separate,
+        "original_id": original_id,
+    }
 
 
 def member_page(

@@ -23,6 +23,11 @@ def put(browser: Browser, setlist: int, *chosen: int) -> None:
     assert reply.status_code == 303, reply.text
 
 
+def delete(browser: Browser, db, setlist: int):
+    data = {"version": setlists.find(db, setlist).version, "confirm": "yes"}
+    return browser.post(f"/setlists/{setlist}/delete", data=data)
+
+
 def titles(db, setlist: int) -> list[str]:
     return [entry.title or entry.text for entry in setlists.entries(db, setlist)]
 
@@ -56,10 +61,40 @@ def test_any_member_creates_and_renames_a_setlist(admin, member, db) -> None:
     assert 'value="Mine"' in late.text  # what they typed is kept
     assert "Winter set" in late.text
     assert setlists.find(db, setlist).name == "Winter set"
-    # They have now seen the newer name, so may replace it.
-    data["version"] = int(re.findall(r'name="version" value="(\d+)"', late.text)[0])
+    form = late.text.split('/rename"')[1].split("</form>")[0]
+    assert 'name="version" value="0"' in form
+    assert 'name="overwrite" value="1" required' in form
+    data["overwrite"] = 1
     again = member.post(f"/setlists/{setlist}/rename", data=data)
     assert again.status_code == 303
+
+
+@pytest.mark.parametrize("divider", [True, False])
+def test_overwrite_requires_reviewed_version(member, db, full, divider):
+    entry = (
+        setlists.add_divider(db, full, "Break", 1)
+        if divider
+        else setlists.entries(db, full)[0].id
+    )
+    version = setlists.find(db, full).version
+    setlists.set_text(db, full, entry, "Other", version)
+    path = f"/setlists/{full}/entries/{entry}/text"
+    data = {"version": version, "text": "Mine"}
+    reply = member.post(path, data=data)
+    form = reply.text.split(f'action="{path}"')[1].split("</form>")[0]
+    assert f'name="version" value="{version}"' in form
+    assert f'name="overwrite" value="{version + 1}" required' in form
+    assert "Other" in form
+    assert member.post(path, data=data).status_code == 409
+    setlists.set_text(db, full, entry, "Third", version + 1)
+    assert member.post(path, data=data | {"overwrite": version + 1}).status_code == 409
+    if not divider:
+        setlists.set_text(db, full, entry, "", version + 2)
+        cleared = member.post(path, data=data | {"overwrite": version + 2})
+        assert cleared.status_code == 409
+        assert f'name="overwrite" value="{version + 3}" required' in cleared.text
+    current = setlists.find(db, full).version
+    assert member.post(path, data=data | {"overwrite": current}).status_code == 303
 
 
 def test_setlist_names_are_checked(member) -> None:
@@ -74,8 +109,7 @@ def test_setlist_names_are_checked(member) -> None:
 
 def test_an_upgrade_keeps_songs(member, song, db, config) -> None:
     forget_setlists(db)
-    version = db.execute("PRAGMA user_version").fetchone()[0]
-    db.execute(f"PRAGMA user_version = {version - 1}")
+    db.execute("PRAGMA user_version = 12")  # Last schema before gigs and setlists.
     migrate(config.database)
     assert songs.find(db, song).title == "Slow Tide"
     assert setlists.find(db, new(member)).name == "Summer set"
@@ -149,6 +183,32 @@ def test_the_page_says_what_has_no_length(admin, member, db) -> None:
     assert "about" not in page
 
 
+def test_labels_cannot_clash_with_literal_names(db, full):
+    setlists.create(db, "Summer set")
+    suffix = f" (#{full})"
+    literal = setlists.create(db, "Summer set" + suffix)
+    setlists.create(db, "Summer set" + suffix * 2)
+    shared = setlists.list_shared(db)
+    assert len({item.label for item in shared}) == len(shared)
+    assert setlists.find(db, literal).label == "Summer set" + suffix
+    assert setlists.find(db, full).label in {item.label for item in shared}
+
+
+def test_picker_reads_one_snapshot(member, db, song, monkeypatch):
+    empty = new(member)
+    list_songs = songs.list_songs
+
+    def move_between_queries(connection, stage):
+        found = list_songs(connection, stage)
+        if stage == "repertoire":
+            db.execute("UPDATE songs SET stage='repertoire' WHERE id=?", (song,))
+        return found
+
+    monkeypatch.setattr(songs, "list_songs", move_between_queries)
+    page = member.get(f"/setlists/{empty}/add").text
+    assert page.count(f'name="song" value="{song}"') == 1
+
+
 def test_the_picker_lists_every_stage(admin, member) -> None:
     for stage in reversed(songs.STAGES):
         add(admin, f"A {stage} song", stage=stage)
@@ -181,6 +241,21 @@ def test_moving(member, db, full, start, to, order) -> None:
     reply = act(member, db, full, entry, "move", to=to)
     assert reply.headers["location"] == f"/setlists/{full}#entry-{entry}"
     assert titles(db, full) == order.split()
+
+
+def test_divider_retry_cannot_replace_or_recreate_an_entry(member, db, full):
+    path = f"/setlists/{full}/dividers"
+    form = {"text": "Encore", "version": 1, "submission": "a" * 32}
+    added = member.post(path, data=form)
+    assert added.status_code == 303
+    divider = setlists.entries(db, full)[-1]
+    setlists.move(db, full, divider.id, 0, 2)
+    repeated = member.post(path, data=form)
+    assert repeated.headers["location"] == added.headers["location"]
+    assert member.post(path, data=form | {"text": "Break"}).status_code == 409
+    setlists.remove(db, full, divider.id, 3)
+    assert member.post(path, data=form | {"version": 4}).status_code == 409
+    assert titles(db, full) == ["One", "Two", "Three"]
 
 
 def test_dividers_sit_anywhere(member, db, full) -> None:
@@ -242,31 +317,116 @@ def test_entries_of_another_setlist_are_refused(member, db, full) -> None:
 # Copies, deleting and paper
 
 
+def test_duplicate_requires_displayed_version(member, db, full):
+    path = f"/setlists/{full}/duplicate"
+    data = {"version": 1, "duplicate_id": "a" * 32}
+    setlists.remove(db, full, setlists.entries(db, full)[0].id, 1)
+    reply = member.post(path, data=data)
+    assert reply.status_code == 409
+    assert "Someone changed this setlist" in reply.text
+    assert len(setlists.list_shared(db)) == 1
+    assert member.post(path).status_code == 400
+
+
+def test_duplicate_replay_after_source_change_and_copy_deletion(member, db, full):
+    path = f"/setlists/{full}/duplicate"
+    data = {"version": 1, "duplicate_id": "b" * 32}
+    location = member.post(path, data=data).headers["location"]
+    setlists.rename(db, full, "Changed", 1)
+    assert member.post(path, data=data).headers["location"] == location
+    assert member.post(path, data=data | {"version": 2}).status_code == 409
+    copy = int(location.split("/")[2].split("?")[0])
+    delete(member, db, copy)
+    assert member.post(path, data=data).status_code == 404
+    assert len(setlists.list_shared(db)) == 1
+
+
+def test_removing_a_note_requires_confirmation(member, db, full):
+    entry = setlists.entries(db, full)[0].id
+    setlists.set_text(db, full, entry, "Quiet", 1)
+    assert act(member, db, full, entry, "remove").status_code == 400
+    assert setlists.entries(db, full)[0].text == "Quiet"
+    page = member.get(f"/setlists/{full}").text
+    form = page.split(f'/entries/{entry}/remove"')[1].split("</form>")[0]
+    assert 'name="confirm" value="yes" required' in form
+    assert act(member, db, full, entry, "remove", confirm="yes").status_code == 303
+
+
 def test_a_duplicate_is_independent(member, db, full) -> None:
     act(member, db, full, setlists.entries(db, full)[0].id, "text", text="Slow")
-    reply = member.post(f"/setlists/{full}/duplicate")
+    page = member.get(f"/setlists/{full}").text
+    form = page.split('/duplicate"')[1].split("</form>")[0]
+    data = dict(re.findall(r'name="(\w+)" value="([^"]+)"', form))
+    assert data["version"] == "2" and data["duplicate_id"]
+    reply = member.post(f"/setlists/{full}/duplicate", data=data)
     copy = int(re.findall(r"\d+", reply.headers["location"])[0])
     assert setlists.find(db, copy).name == "Summer set (copy)"
     assert titles(db, copy) == ["One", "Two", "Three"]
     first = setlists.entries(db, copy)[0]
     assert first.text == "Slow"
-    act(member, db, copy, first.id, "remove")
+    assert act(member, db, copy, first.id, "remove", confirm="yes").status_code == 303
     assert titles(db, full) == ["One", "Two", "Three"]
 
 
 def test_a_long_name_is_shortened_when_duplicated(member, db) -> None:
     setlist = new(member, CLEF * 50)
-    assert member.post(f"/setlists/{setlist}/duplicate").status_code == 303
+    data = {"version": 0, "duplicate_id": "c" * 32}
+    assert member.post(f"/setlists/{setlist}/duplicate", data=data).status_code == 303
     names = [found.name for found in setlists.list_shared(db)]
     assert CLEF * 46 + " (copy)" in names  # one more sign wouldn't fit
 
 
+def test_stale_delete_and_clamped_move(member, db, full) -> None:
+    old = setlists.find(db, full).version
+    _, middle, last = setlists.entries(db, full)
+    act(member, db, full, last.id, "remove")
+    reply = act(member, db, full, middle.id, "move", to=2, version=old)
+    assert reply.status_code == 409
+    path = f"/setlists/{full}/delete"
+    assert member.post(path, data={"version": old, "confirm": "yes"}).status_code == 409
+    assert member.post(path).status_code == 400
+    assert titles(db, full) == ["One", "Two"]
+
+
 def test_deleting_is_for_good(member, db, full) -> None:
-    assert 'data-confirm="' in member.get(f"/setlists/{full}").text
-    assert member.post(f"/setlists/{full}/delete").status_code == 303
+    assert 'name="confirm" value="yes" required' in member.get(f"/setlists/{full}").text
+    version = setlists.find(db, full).version
+    assert (
+        member.post(f"/setlists/{full}/delete", data={"version": version}).status_code
+        == 400
+    )
+    assert delete(member, db, full).status_code == 303
     assert member.get(f"/setlists/{full}").status_code == 404
     assert db.execute("SELECT count(*) FROM setlist_entries").fetchone()[0] == 0
     assert db.execute("SELECT count(*) FROM songs").fetchone()[0] == 3
+
+
+def test_deleted_list_returns_submitted_drafts(member, db, full) -> None:
+    entry = setlists.entries(db, full)[0]
+    assert delete(member, db, full).status_code == 303
+    for path, field in (
+        ("rename", "name"),
+        ("dividers", "text"),
+        (f"entries/{entry.id}/text", "text"),
+    ):
+        data = {field: "Keep <this>\nplease", "version": 1}
+        reply = member.post(f"/setlists/{full}/{path}", data=data)
+        assert reply.status_code == 404
+        assert "Keep &lt;this&gt;\nplease" in reply.text
+
+
+def test_print_reads_a_single_snapshot(member, db, full, monkeypatch) -> None:
+    find = setlists.find
+
+    def remove_after_read(connection, number):
+        current = find(connection, number)
+        if connection is not db:
+            setlists.delete(db, number, current.version)
+        return current
+
+    monkeypatch.setattr(setlists, "find", remove_after_read)
+    page = member.get(f"/setlists/{full}/print").text
+    assert "Summer set" in page and "One" in page
 
 
 def test_the_printed_page_has_only_what_is_played(member, db, full) -> None:
@@ -276,3 +436,10 @@ def test_the_printed_page_has_only_what_is_played(member, db, full) -> None:
         assert text in page
     for text in ("Proposed", "without a length", "<nav"):
         assert text not in page
+
+
+def test_print_distinguishes_identical_titles(member, db, full) -> None:
+    db.execute("UPDATE songs SET artist = title, title = 'Same' WHERE id IN (1, 2)")
+    page = member.get(f"/setlists/{full}/print").text
+    assert page.count("Same") == 2
+    assert "One" in page and "Two" in page

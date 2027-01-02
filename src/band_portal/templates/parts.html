@@ -155,6 +155,22 @@
 </a>
 {% endmacro %}
 
+{% macro editor_status(path=None) %}
+<p class="fixed inset-x-0 top-0 z-20 bg-raised p-3 text-center" role="status" data-saving {% if path %}data-editor-path="{{ path }}"{% endif %} hidden>{{ _("Saving…") }}</p>
+<p class="rounded-xl bg-danger-soft p-4" role="alert" data-save-error hidden></p>
+<p role="alert" data-session-expired hidden>
+  {{ _("Your session expired. Use the link to sign in again, then retry here.") }}
+  <a class="link" href="/login" target="_blank" rel="noopener">{{ _("Sign in") }}</a>
+</p>
+{% endmacro %}
+
+{% macro separate_creation(token, label, original) %}
+<div data-separate class="stack">
+  {% if original %}<a class="link" href="{{ original }}" target="_blank" rel="noopener">{{ _("Review the original") }}</a>{% endif %}
+  <label><input type="checkbox" name="separate" value="{{ token }}" required> {{ label }}</label>
+</div>
+{% endmacro %}
+
 {% macro gig_fields(form, shared) %}
 {% set details = form.details %}
 <label class="field">{{ _("Name") }}
@@ -172,11 +188,15 @@
   </label>
 </div>
 <label class="field">{{ _("Setlist") }}
-  <select name="setlist">
+  {% if not form.setlist %}
+  <span role="alert" class="rounded-xl bg-danger-soft p-4">{{ _("The selected setlist is no longer available. Choose another or select “None yet”.") }}</span>
+  {% endif %}
+  <select name="setlist" required>
+    {% if not form.setlist %}<option value="" selected>{{ _("Choose one of the setlists.") }}</option>{% endif %}
     {{ caller() if caller }}
     <option value="none" {% if form.setlist == "none" %}selected{% endif %}>{{ _("None yet") }}</option>
     <option value="new" {% if form.setlist == "new" %}selected{% endif %}>{{ _("Start a new one") }}</option>
-    {% for setlist in shared %}<option value="{{ setlist.id }}" {% if form.setlist == setlist.id | string %}selected{% endif %}>{{ setlist.name }}</option>{% endfor %}
+    {% for setlist in shared %}<option value="{{ setlist.id }}" {% if form.setlist == setlist.id | string %}selected{% endif %}>{{ setlist.label }}</option>{% endfor %}
   </select>
 </label>
 <label class="field">{{ _("Note (optional)") }}

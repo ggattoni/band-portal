@@ -9,3 +9,13 @@ class PortalError(Exception):
         super().__init__(message)
         self.message = message
         self.status = status
+
+
+class AlreadyCreated(PortalError):
+    """A consumed submission can only be retried or explicitly started anew."""
+
+    def __init__(
+        self, message: str, original_id: int | None, status: int = 409
+    ) -> None:
+        super().__init__(message, status)
+        self.original_id = original_id

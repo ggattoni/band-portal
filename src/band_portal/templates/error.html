@@ -2,5 +2,11 @@
 {% block title %}{{ _("Something went wrong") }}{% endblock %}
 {% block main %}
 <h1 class="pt-8 text-3xl font-bold">{{ message }}</h1>
+{% if draft is defined %}
+<label class="field">{{ _("Your text wasn't saved") }}
+  <textarea rows="6" readonly>
+{{ draft }}</textarea>
+</label>
+{% endif %}
 <a class="btn" href="/">{{ _("Go to the portal") }}</a>
 {% endblock %}

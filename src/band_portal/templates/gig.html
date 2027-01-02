@@ -2,6 +2,7 @@
 {% import "parts.html" as parts %}
 {% import "entries.html" as lists %}
 {% block title %}{{ gig.name }}{% endblock %}
+{% block head %}<script src="/static/setlist.js" defer></script>{% endblock %}
 {% block main %}
 <a class="link self-start" href="/gigs{% if gig.is_past %}?when=past{% endif %}">{{ _("Past gigs") if gig.is_past else _("Gigs") }}</a>
 <div class="wrap-anywhere">
@@ -10,20 +11,33 @@
   {% if gig.place %}<p>{{ gig.place }}</p>{% endif %}
 </div>
 {{ parts.alert(error, notice) }}
+{{ parts.editor_status("/gigs/" ~ gig.id) }}
 {% if gig.note %}<p class="rounded-2xl bg-card p-4 whitespace-pre-wrap wrap-anywhere">{{ gig.note }}</p>{% endif %}
-<details class="card" {% if refused %}open{% endif %}>
-  <summary class="link">{{ _("Edit gig") }}</summary>
-  <form class="flex flex-col gap-4" method="post" action="/gigs/{{ gig.id }}">
+<details class="card" {% if refused and not fresh_edit %}open{% endif %}>
+  <summary class="link">{{ _("Start a fresh edit with my draft and the saved setlist") if fresh_edit else _("Edit gig") }}</summary>
+  <form class="flex flex-col gap-4" method="post" action="/gigs/{{ gig.id }}" data-save data-gig='{{ baseline | tojson }}'>
     <input type="hidden" name="version" value="{{ form.version }}">
+    <input type="hidden" name="submission" value="{{ submission }}">
     <input type="hidden" name="seen" value="{{ form.seen }}">
+    {% if destination_id %}<input type="hidden" name="destination_id" value="{{ destination_id }}">{% endif %}
     {% call parts.gig_fields(form, shared) %}
-    {% if gig.copy_id %}<option value="keep" {% if form.setlist == "keep" %}selected{% endif %}>{{ _("Keep what was played") }}</option>{% endif %}
+    {% if gig.copy_id %}
+    <option value="keep" {% if form.setlist == "keep" %}selected{% endif %}>{{ _("Use shared setlist: {name}").format(name=destination) if destination else _("Keep what was played") }}</option>
+    {% endif %}
     {% endcall %}
     {% if form.drop is not none %}
     <input type="hidden" name="drop" value="{{ form.drop }}">
-    <p class="rounded-xl bg-danger-soft p-4">{{ error }}</p>
+    <input type="hidden" name="drop_id" value="{{ gig.copy_id }}">
+    <input type="hidden" name="drop_choice" value="{{ warning.choice }}">
+    <p class="rounded-xl bg-danger-soft p-4 wrap-anywhere">{{ error }}
+      {% if destination %}{{ _("Rescheduling this gig will use the shared setlist “{name}” instead.").format(name=destination) }}{% endif %}
+    </p>
     {% endif %}
-    <button class="btn btn-main">{{ _("Save and lose what was played") if form.drop is not none else _("Save gig") }}</button>
+    <button class="btn btn-main">
+      {% if warning and warning.promote %}{{ _("Save and share what was played") }}
+      {% elif warning %}{{ _("Save and lose what was played") }}
+      {% else %}{{ _("Save gig") }}{% endif %}
+    </button>
   </form>
 </details>
 {% if gig.shown_id %}
@@ -35,7 +49,11 @@
   {{ lists.plain(entries, parts_of, marks) }}
   <div class="grid grid-cols-2 gap-2">
     {% if gig.is_past %}
-    <form class="contents" method="post" action="/gigs/{{ gig.id }}/correct"><button class="btn">{{ _("Correct what you played") }}</button></form>
+    <form class="contents" method="post" action="/gigs/{{ gig.id }}/correct">
+      <input type="hidden" name="version" value="{{ gig.version }}">
+      <input type="hidden" name="shown_id" value="{{ gig.shown_id }}">
+      <button class="btn">{{ _("Correct what you played") }}</button>
+    </form>
     {% else %}
     <a class="btn" href="/setlists/{{ gig.shown_id }}">{{ _("Edit setlist") }}</a>
     {% endif %}
@@ -45,7 +63,13 @@
 {% else %}
 <p class="text-muted">{{ _("No setlist yet. Choose one or start a new one in “Edit gig”.") }}</p>
 {% endif %}
-<form method="post" action="/gigs/{{ gig.id }}/delete" data-confirm="{{ _("Delete this gig for good? It can't be undone.") }}">
+<form method="post" action="/gigs/{{ gig.id }}/delete">
+  <input type="hidden" name="version" value="{{ gig.version }}">
+  {% if gig.copy_id %}
+  <input type="hidden" name="copy_version" value="{{ gig.copy_version }}">
+  <input type="hidden" name="copy_id" value="{{ gig.copy_id }}">
+  {% endif %}
+  <label class="block"><input type="checkbox" name="confirm" value="yes" required> {{ _("Also permanently delete what was played at this gig.") if gig.copy_id else _("Delete this gig for good? It can't be undone.") }}</label>
   <button class="link">{{ _("Delete gig") }}</button>
 </form>
 {% endblock %}

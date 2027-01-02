@@ -76,7 +76,14 @@ def link_in(html: str) -> str:
 
 def forget_setlists(db: sqlite3.Connection) -> None:
     """Take the database back to before it had gigs and setlists."""
-    for table in ("setlist_entries", "setlists", "gigs"):
+    for table in (
+        "divider_submissions",
+        "setlist_submissions",
+        "gig_submissions",
+        "setlist_entries",
+        "setlists",
+        "gigs",
+    ):
         db.execute(f"DROP TABLE {table}")
 
 

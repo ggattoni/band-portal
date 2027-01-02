@@ -77,6 +77,8 @@ Everything is on the `/data` volume:
 
 **Lasting data** stays until someone changes or removes it: the band's name, logo and color, Members with their Instruments, language and roles, password hashes, passkeys with their names, Songs with their moves, Votes, notes, YouTube links and files, and Gigs and Setlists with their places, dates and notes. Personal Notes are hidden from other Members, but anyone who can read the database or a backup can read them.
 
+**Retry receipts** prevent a repeated submission from creating a duplicate or recreating something that was deleted. They store a submission ID, record IDs and a fingerprint of the submitted values, not the original text. Receipts for Gigs, standalone Setlists and Setlist duplicates remain in the database indefinitely, even after deletion. Divider receipts survive removal of the Divider but are deleted with its Setlist. Database backups include the receipts present when the backup was made.
+
 **Temporary data** only matters for a while:
 
 | What | Works for |

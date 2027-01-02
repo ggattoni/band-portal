@@ -21,6 +21,7 @@
 {% for line in lines %}<p class="wrap-anywhere">{{ line }}</p>{% endfor %}
 <ol class="mt-6 flex flex-col gap-3">
   {% set numbers = namespace(song=0) %}
+  {% set titles = entries | map(attribute="title") | counts %}
   {% for entry in entries %}
   <li class="break-inside-avoid">
     {% if entry.song_id %}
@@ -29,6 +30,7 @@
       <span class="w-12 shrink-0 text-right text-2xl tabular-nums">{{ numbers.song }}</span>
       <div class="min-w-0 wrap-anywhere">
         <p class="text-3xl font-bold">{{ entry.title }}</p>
+        {% if titles[entry.title] > 1 and entry.artist %}<p class="text-xl">{{ entry.artist }}</p>{% endif %}
         {% if entry.text %}<p class="text-lg whitespace-pre-wrap group-has-[#notes:not(:checked)]:hidden">{{ entry.text }}</p>{% endif %}
       </div>
     </div>

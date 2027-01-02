@@ -162,6 +162,10 @@ msgid "This page doesn't exist."
 msgstr "Questa pagina non esiste."
 
 #: src/band_portal/gigs.py
+msgid "The shared setlist is no longer available. Saving will make “{name}” a new shared setlist and use it for this gig."
+msgstr "La scaletta condivisa non è più disponibile. Salvando creerai una nuova scaletta condivisa da “{name}” e la userai per questo concerto."
+
+#: src/band_portal/gigs.py
 msgid "This gig has its own record of what was played. Saving these changes deletes it for good."
 msgstr "Questo concerto conserva la scaletta suonata. Salvando queste modifiche la elimini per sempre."
 
@@ -195,12 +199,20 @@ msgid "This setlist belongs to another gig."
 msgstr "Questa scaletta appartiene a un altro concerto."
 
 #: src/band_portal/gigs.py
+msgid "The gig or what was played has changed. Check it before deleting."
+msgstr "Il concerto o la scaletta eseguita sono cambiati. Controlla prima di eliminare."
+
+#: src/band_portal/gigs.py
 msgid "Someone changed this gig while you were editing. What you see above is new. Yours isn't saved yet."
 msgstr "Qualcuno ha modificato questo concerto mentre lo modificavi. Quello che vedi sopra è nuovo. Le tue modifiche non sono ancora salvate."
 
 #: src/band_portal/gigs.py
 msgid "Only a past gig with a setlist can be corrected."
 msgstr "Si può correggere solo un concerto passato con una scaletta."
+
+#: src/band_portal/gigs.py
+msgid "This gig changed. Check the setlist before correcting it."
+msgstr "Il concerto è cambiato. Controlla la scaletta prima di correggerla."
 
 #: src/band_portal/material.py
 msgid "Full score"
@@ -932,6 +944,18 @@ msgstr "Modifica concerto"
 msgid "Keep what was played"
 msgstr "Conserva la scaletta suonata"
 
+#: templates/gig.html
+msgid "Use shared setlist: {name}"
+msgstr "Usa la scaletta condivisa: {name}"
+
+#: templates/gig.html
+msgid "Rescheduling this gig will use the shared setlist “{name}” instead."
+msgstr "Spostando questo concerto userai invece la scaletta condivisa “{name}”."
+
+#: src/band_portal/templates/gig.html
+msgid "Save and share what was played"
+msgstr "Salva e condividi la scaletta suonata"
+
 #: src/band_portal/templates/gig.html
 msgid "Save and lose what was played"
 msgstr "Salva e perdi la scaletta suonata"
@@ -959,6 +983,94 @@ msgstr "Ancora nessuna scaletta. Scegline una o iniziane una nuova in “Modific
 #: src/band_portal/templates/gig.html
 msgid "Delete this gig for good? It can't be undone."
 msgstr "Eliminare per sempre questo concerto? Non si può annullare."
+
+#: src/band_portal/templates/gig.html
+msgid "Also permanently delete what was played at this gig."
+msgstr "Elimina per sempre anche la scaletta eseguita a questo concerto."
+
+#: src/band_portal/templates/parts.html
+msgid "Review the original"
+msgstr "Controlla l’originale"
+
+#: src/band_portal/templates/parts.html
+msgid "The selected setlist is no longer available. Choose another or select “None yet”."
+msgstr "La scaletta selezionata non è più disponibile. Scegline un’altra o seleziona «Ancora nessuna»."
+
+#: src/band_portal/templates/new_gig.html
+msgid "Create a separate gig with these details"
+msgstr "Crea un concerto distinto con questi dati"
+
+#: src/band_portal/templates/setlists.html
+msgid "Create a separate setlist with this name"
+msgstr "Crea una scaletta distinta con questo nome"
+
+#: src/band_portal/templates/setlist.html
+msgid "Create a separate divider with this text"
+msgstr "Crea un divisore distinto con questo testo"
+
+#: src/band_portal/setlists.py
+msgid "This divider was already added. Check the setlist before adding another."
+msgstr "Questo divisore è già stato aggiunto. Controlla la scaletta prima di aggiungerne un altro."
+
+#: src/band_portal/templates/gig.html
+msgid "Start a fresh edit with my draft and the saved setlist"
+msgstr "Modifica di nuovo con la mia bozza e la scaletta salvata"
+
+#: src/band_portal/setlists.py
+msgid "This setlist was already created. Check it before editing."
+msgstr "Questa scaletta è già stata creata. Controllala prima di modificarla."
+
+#: src/band_portal/gigs.py
+msgid "This gig was already updated. Check it before editing."
+msgstr "Questo concerto è già stato aggiornato. Controllalo prima di modificarlo."
+
+#: src/band_portal/static/setlist.js
+msgid "The setlist changed again. Review the missing songs before adding them again."
+msgstr "La scaletta è cambiata di nuovo. Controlla i brani mancanti prima di aggiungerli di nuovo."
+
+#: src/band_portal/static/setlist.js
+msgid "(empty)"
+msgstr "(vuoto)"
+
+#: src/band_portal/static/setlist.js
+msgid "Overwrite this saved value with my draft"
+msgstr "Sostituisci il valore salvato con la mia bozza"
+
+#: src/band_portal/static/setlist.js
+msgid "Someone changed this field. Saved value:"
+msgstr "Qualcuno ha modificato questo campo. Valore salvato:"
+
+#: src/band_portal/gigs.py
+msgid "This gig was already created. Check it before editing."
+msgstr "Questo concerto è già stato creato. Controllalo prima di modificarlo."
+
+#: src/band_portal/static/setlist.js
+msgid "The gig changed again after saving. Copy your details before reloading."
+msgstr "Il concerto è cambiato di nuovo dopo il salvataggio. Copia i tuoi dati prima di ricaricare la pagina."
+
+#: src/band_portal/static/setlist.js
+msgid "The setlist changed again. Check the order before moving more songs."
+msgstr "La scaletta è cambiata di nuovo. Controlla l'ordine prima di spostare altri brani."
+
+#: src/band_portal/static/setlist.js
+msgid "Wait for the save to finish, then try again."
+msgstr "Attendi la fine del salvataggio, poi riprova."
+
+#: src/band_portal/templates/parts.html
+msgid "Saving…"
+msgstr "Salvataggio in corso…"
+
+#: src/band_portal/static/setlist.js
+msgid "The save timed out. Check whether it was saved before trying again."
+msgstr "Il tempo per il salvataggio è scaduto. Controlla se la modifica è stata salvata prima di riprovare."
+
+#: src/band_portal/static/setlist.js
+msgid "The connection was lost. Check whether it was saved before trying again."
+msgstr "La connessione si è interrotta. Controlla se la modifica è stata salvata prima di riprovare."
+
+#: src/band_portal/static/setlist.js
+msgid "Your change was saved, but the setlist changed again. Review it before retrying."
+msgstr "La tua modifica è stata salvata, ma la scaletta è cambiata di nuovo. Controllala prima di riprovare."
 
 #: src/band_portal/templates/gig.html
 msgid "Delete gig"
@@ -1457,8 +1569,20 @@ msgid "Your text wasn't saved"
 msgstr "Il tuo testo non è stato salvato"
 
 #: src/band_portal/templates/setlist.html
-msgid "What it was for isn't in the setlist any more. You can copy the text."
-msgstr "La voce a cui si riferiva non è più in scaletta. Puoi copiare il testo."
+msgid "Your session expired. Use the link to sign in again, then retry here."
+msgstr "La sessione è scaduta. Accedi in un'altra scheda, poi riprova qui."
+
+#: src/band_portal/static/setlist.js
+msgid "Discard the other unsaved text on this page?"
+msgstr "Scartare gli altri testi non salvati su questa pagina?"
+
+#: src/band_portal/templates/setlist.html
+msgid "The setlist changed. You can copy your text here."
+msgstr "La scaletta è cambiata. Puoi copiare il tuo testo qui."
+
+#: src/band_portal/templates/setlist.html
+msgid "Your text"
+msgstr "Il tuo testo"
 
 #: src/band_portal/templates/setlist.html
 #, python-format
