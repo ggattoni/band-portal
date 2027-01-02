@@ -5,8 +5,16 @@
 {% block head %}<script src="/static/setlist.js" defer></script>{% endblock %}
 {% macro refusal(form) %}{{ "yes" if refused and refused.form == form }}{% endmacro %}
 {% block main %}
+{% if played_at %}
+<a class="link self-start wrap-anywhere" href="/gigs/{{ played_at.id }}">{{ played_at.name }}</a>
+{% else %}
 <a class="link self-start" href="/setlists">{{ _("Setlists") }}</a>
-<h1 class="text-3xl font-bold wrap-anywhere">{{ setlist.name }}</h1>
+{% endif %}
+<div class="wrap-anywhere">
+  <h1 class="text-3xl font-bold">{{ setlist.name }}</h1>
+  {% if played_at %}<p class="mt-2">{% trans gig=played_at.name %}Played at {{ gig }}. Changes here are only for that gig.{% endtrans %}</p>{% endif %}
+  {% if was_played %}<p class="hint mt-2">{{ _("Changes here don't reach past gigs.") }}</p>{% endif %}
+</div>
 {{ lists.summary(length, not_ready) }}
 {% if used_by %}
 <p class="text-sm wrap-anywhere">{{ _("Used by") }} {% for gig in used_by %}<a class="underline" href="/gigs/{{ gig.id }}">{{ gig.name }}</a>{% if gig.date %} ({{ gig.date | date }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>
@@ -96,7 +104,9 @@
   <a class="btn" href="/setlists/{{ setlist.id }}/print">{{ _("Print") }}</a>
   <form class="contents" method="post" action="/setlists/{{ setlist.id }}/duplicate"><button class="btn">{{ _("Duplicate") }}</button></form>
 </div>
+{% if not played_at %}
 <form method="post" action="/setlists/{{ setlist.id }}/delete" data-confirm="{{ _("Delete this setlist for good? It can't be undone.") }}">
   <button class="link">{{ _("Delete setlist") }}</button>
 </form>
+{% endif %}
 {% endblock %}

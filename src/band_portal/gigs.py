@@ -56,6 +56,26 @@ class Gig:
         """The setlist to show."""
         return self.copy_id or self.setlist_id
 
+    @property
+    def pick(self) -> Pick:
+        """The choice that changes nothing."""
+        return "keep" if self.copy_id else self.setlist_id or "none"
+
+
+class WouldDropCopy(PortalError):
+    """Saving loses what was played, and the member hasn't confirmed it."""
+
+    def __init__(self, version: int) -> None:
+        """Keep the version of the copy, which is what they can confirm."""
+        super().__init__(
+            _(
+                "This gig has its own record of what was played. Saving these changes"
+                " deletes it for good."
+            ),
+            409,
+        )
+        self.version = version
+
 
 GIG = """
     SELECT gigs.id, gigs.name, place, date, time, note, gigs.version, setlist_id,
@@ -103,6 +123,11 @@ def using(db: sqlite3.Connection, setlist_id: int) -> list[Gig]:
     return [gig for gig in upcoming(db) if gig.setlist_id == setlist_id]
 
 
+def was_played(db: sqlite3.Connection, setlist_id: int) -> bool:
+    """Whether a past gig used a shared setlist."""
+    return any(gig.setlist_id == setlist_id for gig in past(db))
+
+
 # Changing
 
 
@@ -129,14 +154,37 @@ def _clean(details: Details) -> Details:
     return Details(name, place, day, when, songs.clean_note(details.note, MAX_NOTE))
 
 
-def _pick(db: sqlite3.Connection, pick: Pick, name: str) -> int | None:
-    """Return the shared setlist to use, after creating it if it's a new one."""
+def _choose(
+    db: sqlite3.Connection, gig: Gig, details: Details, pick: Pick, drop: int | None
+) -> int | None:
+    """Return the shared setlist the gig will use, and settle what it keeps itself.
+
+    Only a past gig has its own copy. `drop` is the version of it that the member
+    agreed to lose.
+    """
+    past = _is_past(details.date)
+    if gig.copy_id:
+        if pick == "keep" and past:
+            return gig.setlist_id
+        if pick == "keep" and not gig.setlist_id:
+            # There's nothing to go back to, so gigs can share this one from now on.
+            db.execute("UPDATE setlists SET gig_id = NULL WHERE id = ?", (gig.copy_id,))
+            return gig.copy_id
+        version = setlists.find(db, gig.copy_id).version
+        if drop != version:
+            raise WouldDropCopy(version)
+        db.execute("DELETE FROM setlists WHERE id = ?", (gig.copy_id,))
+        if pick == "keep":
+            return gig.setlist_id
+    if pick == "keep":
+        raise PortalError(_("Choose one of the setlists."))
     if pick == "none":
         return None
     if pick == "new":
-        return setlists.create(db, name)
-    if pick == "keep" or setlists.find(db, pick).gig_id:
-        raise PortalError(_("Choose one of the setlists."))
+        made = setlists.create(db, details.name, gig.id if past else None)
+        return None if past else made
+    if setlists.find(db, pick).gig_id:
+        raise PortalError(_("This setlist belongs to another gig."), 404)
     return pick
 
 
@@ -144,22 +192,33 @@ def add(db: sqlite3.Connection, details: Details, pick: Pick) -> int:
     """Add a gig. Only its name is required."""
     details = _clean(details)
     with transaction(db):
-        return db.execute(
-            "INSERT INTO gigs (name, place, date, time, note, setlist_id)"
-            " VALUES (?, ?, nullif(?, ''), nullif(?, ''), ?, ?) RETURNING id",
-            (*details, _pick(db, pick, details.name)),
+        gig_id = db.execute(
+            "INSERT INTO gigs (name, place, date, time, note)"
+            " VALUES (?, ?, nullif(?, ''), nullif(?, ''), ?) RETURNING id",
+            details,
         ).fetchone()[0]
+        setlist_id = _choose(db, find(db, gig_id), details, pick, None)
+        db.execute("UPDATE gigs SET setlist_id = ? WHERE id = ?", (setlist_id, gig_id))
+        return gig_id
 
 
 def edit(
-    db: sqlite3.Connection, gig_id: int, details: Details, pick: Pick, version: int
+    db: sqlite3.Connection,
+    gig_id: int,
+    details: Details,
+    pick: Pick,
+    version: int,
+    drop: int | None = None,
 ) -> None:
-    """Change a gig, if it's still the `version` being edited."""
+    """Change a gig, if it's still the `version` being edited.
+
+    `drop` is the version of its own copy that the member agreed to lose.
+    """
     details = _clean(details)
     with transaction(db):
         gig = find(db, gig_id)
         now = Details(gig.name, gig.place, gig.date or "", gig.time or "", gig.note)
-        if now == details and pick == (gig.setlist_id or "none"):
+        if now == details and pick == gig.pick:
             return
         if gig.version != version:
             raise PortalError(
@@ -169,12 +228,27 @@ def edit(
                 ),
                 409,
             )
+        setlist_id = _choose(db, gig, details, pick, drop)
         db.execute(
             "UPDATE gigs SET name = ?, place = ?, date = nullif(?, ''),"
             " time = nullif(?, ''), note = ?, setlist_id = ?, version = version + 1"
             " WHERE id = ?",
-            (*details, _pick(db, pick, details.name), gig_id),
+            (*details, setlist_id, gig_id),
         )
+
+
+def correct(db: sqlite3.Connection, gig_id: int) -> int:
+    """Return a past gig's own setlist, to change what was played only there."""
+    with transaction(db):
+        gig = find(db, gig_id)
+        if not gig.is_past or not gig.shown_id:
+            raise PortalError(
+                _("Only a past gig with a setlist can be corrected."), 409
+            )
+        if gig.copy_id:
+            return gig.copy_id
+        source = setlists.find(db, gig.shown_id)
+        return setlists.copy(db, source, source.name, gig_id)
 
 
 def delete(db: sqlite3.Connection, gig_id: int) -> None:

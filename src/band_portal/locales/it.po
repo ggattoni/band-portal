@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: band_portal \n"
 "Report-Msgid-Bugs-To: https://github.com/ggattoni/band-portal/issues\n"
-"POT-Creation-Date: 2027-01-02 11:48+0100\n"
+"POT-Creation-Date: 2027-01-02 11:50+0100\n"
 "PO-Revision-Date: 2026-12-30 16:44+0100\n"
 "Last-Translator: Band Portal\n"
 "Language: it\n"
@@ -162,6 +162,10 @@ msgid "This page doesn't exist."
 msgstr "Questa pagina non esiste."
 
 #: src/band_portal/gigs.py
+msgid "This gig has its own record of what was played. Saving these changes deletes it for good."
+msgstr "Questo concerto conserva la scaletta suonata. Salvando queste modifiche la elimini per sempre."
+
+#: src/band_portal/gigs.py
 msgid "This gig doesn't exist."
 msgstr "Questo concerto non esiste."
 
@@ -187,8 +191,16 @@ msgid "Choose one of the setlists."
 msgstr "Scegli una delle scalette."
 
 #: src/band_portal/gigs.py
+msgid "This setlist belongs to another gig."
+msgstr "Questa scaletta appartiene a un altro concerto."
+
+#: src/band_portal/gigs.py
 msgid "Someone changed this gig while you were editing. What you see above is new. Yours isn't saved yet."
 msgstr "Qualcuno ha modificato questo concerto mentre lo modificavi. Quello che vedi sopra è nuovo. Le tue modifiche non sono ancora salvate."
+
+#: src/band_portal/gigs.py
+msgid "Only a past gig with a setlist can be corrected."
+msgstr "Si può correggere solo un concerto passato con una scaletta."
 
 #: src/band_portal/material.py
 msgid "Full score"
@@ -917,8 +929,20 @@ msgid "Edit gig"
 msgstr "Modifica concerto"
 
 #: src/band_portal/templates/gig.html
+msgid "Keep what was played"
+msgstr "Conserva la scaletta suonata"
+
+#: src/band_portal/templates/gig.html
+msgid "Save and lose what was played"
+msgstr "Salva e perdi la scaletta suonata"
+
+#: src/band_portal/templates/gig.html
 msgid "Save gig"
 msgstr "Salva concerto"
+
+#: src/band_portal/templates/gig.html
+msgid "Correct what you played"
+msgstr "Correggi la scaletta suonata"
 
 #: src/band_portal/templates/gig.html
 msgid "Edit setlist"
@@ -1410,6 +1434,15 @@ msgstr "Mostra le note dei brani"
 #: src/band_portal/templates/print.html
 msgid "Print or save as PDF"
 msgstr "Stampa o salva come PDF"
+
+#: src/band_portal/templates/setlist.html
+#, python-format
+msgid "Played at %(gig)s. Changes here are only for that gig."
+msgstr "Suonata a %(gig)s. Le modifiche qui valgono solo per quel concerto."
+
+#: src/band_portal/templates/setlist.html
+msgid "Changes here don't reach past gigs."
+msgstr "Le modifiche qui non toccano i concerti passati."
 
 #: src/band_portal/templates/setlist.html
 msgid "Used by"
